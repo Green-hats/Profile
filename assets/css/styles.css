@@ -104,6 +104,7 @@ button { font: inherit; color: inherit; }
   text-transform: inherit;
   cursor: pointer;
 }
+.theme-toggle__option:hover { text-decoration: underline; text-underline-offset: 0.22em; }
 .theme-toggle__sep { font-weight: 400; }
 html.no-js .theme-toggle { display: none; }
 
@@ -146,16 +147,23 @@ html.no-js .theme-toggle { display: none; }
   padding: 0.62rem 0.86rem 0.58rem;
   border: 1px solid var(--fg);
   border-radius: 0;
-  background: var(--bg);
+  background-color: var(--bg);
+  background-image: linear-gradient(var(--fg), var(--fg));
+  background-repeat: no-repeat;
+  background-position: left top;
+  background-size: 0% 100%;
   color: var(--fg);
   font-family: var(--mono);
   font-size: 0.67rem;
   font-weight: 600;
   line-height: 1.2;
   letter-spacing: 0.015em;
-  transition: background-color 0.14s ease, color 0.14s ease;
+  transition: color 0.16s ease, background-size 0.26s cubic-bezier(0.2, 0.7, 0.2, 1);
 }
-.btn:hover { background: var(--fg); color: var(--bg); }
+.btn:hover { background-color: var(--bg); background-size: 100% 100%; color: var(--bg); }
+.btn > [aria-hidden="true"] { display: inline-block; transition: transform 0.2s ease; }
+.btn:hover > [aria-hidden="true"] { transform: translate(2px, -2px); }
+.btn:active { box-shadow: inset 3px 3px 0 color-mix(in srgb, var(--fg) 28%, transparent); }
 
 
 /* ---------- ASCII portrait (square) ---------- */
@@ -181,9 +189,9 @@ html.no-js .theme-toggle { display: none; }
   font-variant-ligatures: none;
 }
 .portrait__art .hat { color: var(--hat); }
-.portrait__art--wide { display: block; width: calc(76 * 1ch); font-size: clamp(0.42rem, 1.05vw, 0.86rem); font-size: calc(100cqw / 46.5); }
-.portrait__art--compact { width: calc(56 * 1ch); font-size: clamp(0.5rem, 1.5vw, 1.2rem); font-size: calc(100cqw / 34.3); }
-.portrait__art--mini { width: calc(40 * 1ch); font-size: clamp(0.6rem, 2.1vw, 1.5rem); font-size: calc(100cqw / 24.5); }
+.portrait__art--wide { display: block; width: calc(84 * 1ch); font-size: clamp(0.42rem, 1.05vw, 0.86rem); font-size: calc(100cqw / 51.4); }
+.portrait__art--compact { width: calc(60 * 1ch); font-size: clamp(0.5rem, 1.5vw, 1.2rem); font-size: calc(100cqw / 36.75); }
+.portrait__art--mini { width: calc(44 * 1ch); font-size: clamp(0.6rem, 2.1vw, 1.5rem); font-size: calc(100cqw / 26.95); }
 
 /* ---------- bottom line ---------- */
 .foot { display: flex; flex: none; align-items: center; justify-content: space-between; gap: 1rem; min-height: clamp(2.9rem, 6vh, 3.7rem); border-top: 1px solid var(--fg); font-family: var(--mono); font-size: 0.54rem; font-weight: 500; line-height: 1.4; letter-spacing: 0.075em; text-transform: uppercase; }
@@ -270,3 +278,73 @@ html.no-js .theme-toggle { display: none; }
   *, *::before, *::after { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; }
   .tagline__cursor { animation: none; }
 }
+
+/* ---------- finish: phosphor-terminal polish ---------- */
+/* A faint dot-matrix field behind the page; no layout impact. */
+.page::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background-image: radial-gradient(circle, color-mix(in srgb, var(--fg) 12%, transparent) 0.65px, transparent 0.75px);
+  background-size: 22px 22px;
+}
+.wrap { position: relative; z-index: 1; }
+
+/* Wordmark: a soft phosphor bloom in the dark theme. */
+:root[data-theme="night"] .ascii pre { filter: drop-shadow(0 0 14px color-mix(in srgb, var(--fg) 18%, transparent)); }
+
+/* Brand link: underline sweep and a little logo tilt on hover. */
+.brand { position: relative; }
+.brand::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -0.34rem;
+  height: 1px;
+  background: var(--fg);
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 0.28s cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+.brand:hover::after { transform: scaleX(1); }
+.brand__mark { transition: transform 0.28s cubic-bezier(0.2, 0.7, 0.2, 1); }
+.brand:hover .brand__mark { transform: rotate(-5deg) scale(1.04); }
+
+/* Portrait: corner registration ticks, a slow CRT scan band, and a
+   phosphor glow on the green hat characters. */
+.portrait__frame { position: relative; }
+.portrait__frame::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  height: 26%;
+  pointer-events: none;
+  background: linear-gradient(to bottom, transparent 0%, color-mix(in srgb, var(--fg) 7%, transparent) 45%, color-mix(in srgb, var(--fg) 10%, transparent) 50%, color-mix(in srgb, var(--fg) 7%, transparent) 55%, transparent 100%);
+  transform: translateY(-120%);
+  animation: portrait-scan 8s linear infinite;
+}
+@keyframes portrait-scan { to { transform: translateY(490%); } }
+.portrait__frame::after {
+  content: "";
+  position: absolute;
+  inset: 6px;
+  z-index: 3;
+  pointer-events: none;
+  background:
+    linear-gradient(var(--fg), var(--fg)) left top / 10px 1px no-repeat,
+    linear-gradient(var(--fg), var(--fg)) left top / 1px 10px no-repeat,
+    linear-gradient(var(--fg), var(--fg)) right top / 10px 1px no-repeat,
+    linear-gradient(var(--fg), var(--fg)) right top / 1px 10px no-repeat,
+    linear-gradient(var(--fg), var(--fg)) left bottom / 10px 1px no-repeat,
+    linear-gradient(var(--fg), var(--fg)) left bottom / 1px 10px no-repeat,
+    linear-gradient(var(--fg), var(--fg)) right bottom / 10px 1px no-repeat,
+    linear-gradient(var(--fg), var(--fg)) right bottom / 1px 10px no-repeat;
+}
+.portrait__art .hat { text-shadow: 0 0 0.32em color-mix(in srgb, var(--hat) 35%, transparent); }
+
+/* Footer closing mark, like the end of a source file. */
+.foot::after { content: "// EOF"; }
