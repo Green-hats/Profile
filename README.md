@@ -4,7 +4,7 @@ Greenhats 的单屏个人主页。**一个页面、不滚动；打开就是首�
 
 整站只有黑白两色，唯一的例外是头像：首页的 ASCII 字符画里帽子是绿色，左上角的 logo 是一张彩色玩偶头像。默认跟随系统的白天 / 黑夜设置；右上角的 `AUTO / DAY / NIGHT` 可切换：`AUTO` 跟随系统，`DAY` / `NIGHT` 手动锁定。背景、文字、边框和字符画一起反色，字符画里的帽子绿也跟着换一档。
 
-- 左侧：`GREENHATS` 的 ASCII 字标、一句正在学的东西（Agent、Go 后端和Android 开发，大量 vibecoding 中）、两个链接（GitHub / Blog）
+- 左侧：`GREENHATS` 的 ASCII 字标、一句正在学的东西（Agent、Go 后端和 Android 开发，大量 vibecoding 中）、两个链接（GitHub / Blog）
 - 右侧：把圣诞玩偶头像画成 ASCII 字符画，铺满一个正方形边框（保留原图构图，没有圆形遮罩）
 - 页头：一张方形玩偶头像 logo（`assets/img/doll-64.png`）+ `ghats.foo`，以及 `AUTO / DAY / NIGHT` 主题切换
 
