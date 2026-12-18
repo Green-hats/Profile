@@ -1,0 +1,14 @@
+{
+  "name": "ghats-foo",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Greenhats' single-screen ASCII-art homepage — ghats.foo",
+  "type": "module",
+  "scripts": {
+    "dev": "node scripts/serve.mjs",
+    "start": "node scripts/serve.mjs"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}
