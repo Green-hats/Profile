@@ -217,8 +217,11 @@ html.no-js .theme-toggle { display: none; }
   .brand { font-size: 0.93rem; gap: 0.5rem; }
   .brand__mark { width: 1.75rem; height: 1.75rem; }
 }
+@media (max-width: 380px) {
+  .tagline__body { font-size: 0.8rem; }
+}
 @media (max-width: 350px) {
-  .tagline__body { padding-inline: 0.8rem; }
+  .tagline__body { font-size: 0.7rem; padding-inline: 0.8rem; }
   .portrait { width: clamp(8.5rem, 48vw, 11.5rem); }
   .portrait__art--compact { display: none; }
   .portrait__art--mini { display: block; }

@@ -1,7 +1,7 @@
 {
   "name": "Greenhats — ghats.foo",
   "short_name": "Greenhats",
-  "description": "Greenhats 的单屏个人主页 — 正在学习 Agent、Go 后端和安卓开发，大量 vibecoding 中。",
+  "description": "Greenhats 的单屏个人主页 — 正在学习 Agent、Go 后端和Android 开发，大量 vibecoding 中。",
   "lang": "zh-CN",
   "start_url": "/",
   "scope": "/",
