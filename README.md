@@ -4,7 +4,7 @@ Greenhats 的单屏个人主页。**一个页面、不滚动；打开就是首�
 
 整站只有黑白两色，唯一的例外是头像：首页的 ASCII 字符画里帽子是绿色，左上角的 logo 是一张彩色玩偶头像。默认跟随系统的白天 / 黑夜设置；右上角的 `AUTO / DAY / NIGHT` 可切换：`AUTO` 跟随系统，`DAY` / `NIGHT` 手动锁定。背景、文字、边框和字符画一起反色，字符画里的帽子绿也跟着换一档。
 
-- 左侧：`GREENHATS` 的 ASCII 字标、一句正在学的东西（Agent、Go 后端和Android 开发，大量 vibecoding 中）、三个链接（GitHub / Blog / Email）
+- 左侧：`GREENHATS` 的 ASCII 字标、一句正在学的东西（Agent、Go 后端和Android 开发，大量 vibecoding 中）、两个链接（GitHub / Blog）
 - 右侧：把圣诞玩偶头像画成 ASCII 字符画，铺满一个正方形边框（保留原图构图，没有圆形遮罩）
 - 页头：一张方形玩偶头像 logo（`assets/img/doll-64.png`）+ `ghats.foo`，以及 `AUTO / DAY / NIGHT` 主题切换
 
@@ -99,7 +99,7 @@ PORT=4174 npm run dev
 
 ## 想改点什么
 
-- **改文案 / 链接**：编辑 `index.html`。页面只有页头、字标与 tagline、三个链接、ASCII 头像和页脚。
+- **改文案 / 链接**：编辑 `index.html`。页面只有页头、字标与 tagline、两个链接、ASCII 头像和页脚；页脚右下角是 VPS 探针（`https://vps.ghats.foo/`）的入口。
 - **改颜色**：只有三个变量，都在 `assets/css/styles.css` 顶部。`--bg` / `--fg` 控制黑白互换，`--hat` 控制帽子绿（黑夜 / 白天各一个值）。
 - **改主字标**：`index.html` 里 `.ascii__wide`（桌面 76 列）和 `.ascii__compact`（手机 42 列）两个 `<pre>`。字号由 `100cqw / 常量` 控制，始终贴齐左栏宽度。
 - **改 ASCII 头像**：`index.html` 里的三个 `<pre class="portrait__art">` 是预渲染好的文本，直接改即可；宽度由 `calc(N * 1ch)` 固定为 N 列，字号由 `100cqw / 常量` 决定。想换一张图，需要先把新图处理成去背景的透明方形裁切图（保留原图构图，不要加圆形遮罩），再按区域重新生成字符。
