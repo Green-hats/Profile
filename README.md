@@ -21,10 +21,10 @@ Greenhats 的单屏个人主页。**一个页面、不滚动；打开就是首�
 - **一屏封面**：整页固定为 `100svh` 并 `overflow: hidden`，不会出现滚动条。桌面左右两列，窄屏自动排成居中的单列。
 - **黑白两色 + 一顶绿帽**：背景、文字、边框全部来自 `--bg` / `--fg`，取值只有 `#000000` 和 `#ffffff`；字符画的帽子用第三个变量 `--hat`（黑夜 `#30e88f`，白天 `#0e7a52`）。左上角的玩偶 logo 是唯一的彩色照片。没有灰色、渐变或阴影。
 - **白天 / 黑夜**：默认 `AUTO` 跟随系统，也可用右上角的 `DAY` / `NIGHT` 手动锁定；选择存在 `localStorage` 的 `ghats-theme` 里，并同步 `theme-color`。没有 JS 时由 `prefers-color-scheme` 决定。
-- **ASCII 头像**：由圣诞玩偶原图（去掉背景与后方胳膊后的方形裁切）按区域生成字符画，已预渲染进 `index.html`——帽子 `+` / `=`、白色帽檐 `@` / `#`、脸 `.` / `:`、头发和眼睛 `#` / `%`、腮红 `o`。同一个正方形框里放了三档分辨率：76 列、56 列、40 列，由框的宽度自动选择，字符始终看得清。帽子字符被包在 `<span class="hat">` 里，由 `--hat` 上色，其余字符保持黑白。
+- **ASCII 头像**：由圣诞玩偶原图（去掉背景与后方胳膊后的方形裁切）按区域生成字符画，已预渲染进 `index.html`——帽子 `+` / `=`、白色帽檐 `@` / `#`、脸 `.` / `:`、头发和眼睛 `#` / `%`、腮红 `o`。同一个正方形框里放了三档分辨率：84 列、60 列、44 列，由框的宽度自动选择，字符始终看得清。帽子字符被包在 `<span class="hat">` 里，由 `--hat` 上色，其余字符保持黑白。
 - **方形 logo**：页头、favicon、PWA 图标都用同一张圣诞玩偶图——页头是透明底的 `assets/img/doll-64.png`，favicon / apple-touch-icon / PWA 图标由 `assets/img/doll.jpg` 原图缩放导出。页头 logo 直接放在页面上，没有边框。
 - **字体**：JetBrains Mono（ASCII 字标、英文标签）+ Noto Sans SC（中文），自托管并做了子集化。
-- **几乎零依赖**：一个 `index.html`、一个 `styles.css`、一个 2 KB 的主题脚本；没有框架和构建步骤，运行时只请求自己的静态文件。
+- **ASCII 动效**：主字标交给 `ascii.rest` 的 `<ascii-banner>`（`block` 字体、双线阴影、`glint` 扫光），旧的 `<pre>` 字标留在同一个 `.ascii` 容器里做无 JS 兜底和布局占位；GSAP 3 负责舞台指针视差与按钮磁吸；主题切换使用 View Transitions API，不支持时退回即时切换。依赖都已本地化（`assets/js/vendor/`，不请求外网），在 `_headers` 的 CSP 下也能运行。
 
 ## 本地预览
 
@@ -84,7 +84,10 @@ PORT=4174 npm run dev
 ├── _headers                   Cloudflare Pages / Netlify 的 CSP 等安全响应头
 ├── assets/
 │   ├── css/styles.css         全部样式：颜色变量、布局、断点、字符画三档尺寸
-│   ├── js/theme.js            白天 / 黑夜切换（唯一的脚本）
+│   ├── js/theme.js            AUTO / DAY / NIGHT 主题切换 + View Transition
+│   ├── js/polish.js           GSAP 指针视差、磁吸按钮、banner 兜底
+│   ├── js/vendor/ascii/       ascii.rest 运行时（MIT，本地副本）
+│   ├── js/vendor/gsap/        GSAP 3.15.1（本地副本）
 │   ├── img/doll-64.png        页头方形玩偶 logo（64×64）
 │   ├── img/doll.jpg           圣诞玩偶原图（1024×1024，图标由它导出）
 │   └── fonts/                 JetBrains Mono / Noto Sans SC 子集 + OFL 许可证
@@ -101,10 +104,10 @@ PORT=4174 npm run dev
 
 - **改文案 / 链接**：编辑 `index.html`。页面只有页头、字标与 tagline、三个链接、ASCII 头像和页脚。
 - **改颜色**：只有三个变量，都在 `assets/css/styles.css` 顶部。`--bg` / `--fg` 控制黑白互换，`--hat` 控制帽子绿（黑夜 / 白天各一个值）。
-- **改主字标**：`index.html` 里 `.ascii__wide`（桌面 76 列）和 `.ascii__compact`（手机 42 列）两个 `<pre>`。字号由 `100cqw / 常量` 控制，始终贴齐左栏宽度。
+- **改主字标**：页面显示的是 `<ascii-banner>`（`ascii.rest`，`GREENHATS` 文字、`block` 字体、`glint` 动效）；同一个 `.ascii` 里的 `.ascii__wide`（桌面 76 列）和 `.ascii__compact`（手机 42 列）两个 `<pre>` 是隐藏的无 JS 兜底和布局占位，改文字时两处一起改。字号由 `100cqw / 常量` 控制，始终贴齐左栏宽度。
 - **改 ASCII 头像**：`index.html` 里的三个 `<pre class="portrait__art">` 是预渲染好的文本，直接改即可；宽度由 `calc(N * 1ch)` 固定为 N 列，字号由 `100cqw / 常量` 决定。想换一张图，需要先把新图处理成去背景的透明方形裁切图（保留原图构图，不要加圆形遮罩），再按区域重新生成字符。
 - **改 logo**：替换 `assets/img/doll-64.png` 和 `assets/img/doll.jpg`，并重新导出 favicon / PWA 图标。
-- **改白天 / 黑夜逻辑**：`assets/js/theme.js`，约 55 行。
+- **改白天 / 黑夜逻辑**：`assets/js/theme.js`，约 70 行；指针 / 磁吸动效在 `assets/js/polish.js`。
 - **改分享图**：`og.png` 就是当前页面在 1200×630 视口、黑夜模式下的截图；改完页面后用同样的视口重新截一张。
 - **页面必须保持不滚动**：根元素和 `.page` 都固定了 `100svh` 且 `overflow: hidden`。增加内容或改字号后，请在 320×568、390×844、844×390、1440×900 下确认没有内容被裁掉。
 
@@ -121,10 +124,14 @@ PORT=4174 npm run dev
 - 颜色审计：页面里所有文字、背景、边框、描边的计算值只有 `#000000` 和 `#ffffff`，帽子字符是 `--hat` 的两个绿色（`#30e88f` / `#0e7a52`）；左上角 logo 是彩色图片。
 - 白天 / 黑夜：`AUTO` 跟随系统并实时响应系统切换，`DAY` / `NIGHT` 手动锁定，系统变化不覆盖手动选择，刷新后保持，键盘可操作，无 JS 时隐藏按钮并跟随系统——全部通过。
 - `html-validate`：0 个错误。axe-core：0 个违规项。
-- CSP：在 `_headers` 的生产 CSP 下，字体、样式、图片、脚本和 manifest 全部正常加载。
+- CSP：在 `_headers` 的生产 CSP 下，字体、样式、图片、脚本和 manifest 全部正常加载（含本地化的 ascii.rest 运行时，无内联样式、无外部请求）。
+- 不改变布局：与美化前的 git 提交相比，1440×900、1366×768、1024×768、390×844、320×568、844×390 下所有关键组件的边界框保持一致。
+- 交互：GSAP 指针视差与磁吸按钮在指针离开后归位；`prefers-reduced-motion: reduce` 时不启动；无 JS 时显示原来的 `<pre>` 字标，主题仍跟随系统。
 
 ## 许可
 
 - 字体遵循各自的 SIL Open Font License 1.1（见 `assets/fonts/OFL-*.txt`）。
 - 圣诞玩偶插画来自 Greenhats 提供的原始图片。
+- [ascii.rest](https://github.com/bas3line/ascii)（MIT，Copyright © 2026 bas3line）运行时的本地副本在 `assets/js/vendor/ascii/`，许可证见同目录 `LICENSE.txt`。
+- [GSAP](https://gsap.com) 3.15.1（GSAP Standard License）的本地副本在 `assets/js/vendor/gsap/`。
 - 其余文案与代码用于 Greenhats 的个人站点，复用请注明来源。

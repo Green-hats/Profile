@@ -13,6 +13,13 @@
   font-display: swap;
 }
 
+@font-face {
+  font-family: "ascii.rest mono";
+  src: url("../js/vendor/ascii/ascii-rest-mono.woff2") format("woff2");
+  unicode-range: U+00B0, U+00B7, U+2022, U+2500-259F, U+25CF;
+  font-display: swap;
+}
+
 /* ------------------------------------------------------------------
    Two colours only: pure black and pure white. Night is the default;
    day is the same page with the two swapped. `prefers-color-scheme`
@@ -124,8 +131,13 @@ html.no-js .theme-toggle { display: none; }
 .intro-head { grid-area: head; align-self: end; min-width: 0; }
 .intro-body { grid-area: body; align-self: start; min-width: 0; }
 
-.ascii { container-type: inline-size; margin: 0 0 clamp(1rem, 2.6vh, 1.75rem); margin-left: -0.04em; }
-.ascii pre { margin: 0; overflow: hidden; font-family: var(--mono); font-size: clamp(0.5rem, 1.02vw, 0.95rem); font-size: calc(100cqw / 47.4); font-weight: 800; line-height: 1.05; letter-spacing: 0; white-space: pre; font-variant-ligatures: none; }
+.ascii { position: relative; container-type: inline-size; margin: 0 0 clamp(1rem, 2.6vh, 1.75rem); margin-left: -0.04em; }
+:where(ascii-banner) { display: block; }
+:where(ascii-banner > pre) { margin: 0; font: inherit; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", "ascii.rest mono", monospace; line-height: 1.2; letter-spacing: 0; white-space: pre; font-variant-ligatures: none; }
+.ascii__banner { position: absolute; left: 0; top: 50%; transform: translateY(-50%); width: 100%; color: var(--fg); font-size: calc(100cqw / 55.99); line-height: 1; pointer-events: none; }
+.ascii:has(.ascii__banner:not(:empty)) > pre,
+html.has-banner .ascii > pre { visibility: hidden; }
+.ascii > pre { margin: 0; overflow: hidden; font-family: var(--mono); font-size: clamp(0.5rem, 1.02vw, 0.95rem); font-size: calc(100cqw / 47.4); font-weight: 800; line-height: 1.05; letter-spacing: 0; white-space: pre; font-variant-ligatures: none; }
 .ascii__compact { display: none; }
 
 .tagline { width: fit-content; min-width: min(100%, 34rem); border: 1px solid var(--fg); font-family: var(--mono); text-align: left; }
@@ -181,9 +193,9 @@ html.no-js .theme-toggle { display: none; }
   font-variant-ligatures: none;
 }
 .portrait__art .hat { color: var(--hat); }
-.portrait__art--wide { display: block; width: calc(76 * 1ch); font-size: clamp(0.42rem, 1.05vw, 0.86rem); font-size: calc(100cqw / 46.5); }
-.portrait__art--compact { width: calc(56 * 1ch); font-size: clamp(0.5rem, 1.5vw, 1.2rem); font-size: calc(100cqw / 34.3); }
-.portrait__art--mini { width: calc(40 * 1ch); font-size: clamp(0.6rem, 2.1vw, 1.5rem); font-size: calc(100cqw / 24.5); }
+.portrait__art--wide { display: block; width: calc(84 * 1ch); font-size: clamp(0.42rem, 1.05vw, 0.86rem); font-size: calc(100cqw / 51.4); }
+.portrait__art--compact { width: calc(60 * 1ch); font-size: clamp(0.5rem, 1.5vw, 1.2rem); font-size: calc(100cqw / 36.75); }
+.portrait__art--mini { width: calc(44 * 1ch); font-size: clamp(0.6rem, 2.1vw, 1.5rem); font-size: calc(100cqw / 26.95); }
 
 /* ---------- bottom line ---------- */
 .foot { display: flex; flex: none; align-items: center; justify-content: space-between; gap: 1rem; min-height: clamp(2.9rem, 6vh, 3.7rem); border-top: 1px solid var(--fg); font-family: var(--mono); font-size: 0.54rem; font-weight: 500; line-height: 1.4; letter-spacing: 0.075em; text-transform: uppercase; }
@@ -227,7 +239,7 @@ html.no-js .theme-toggle { display: none; }
 @media (max-height: 690px) {
   .stage { padding-block: 0.55rem; row-gap: clamp(0.6rem, 1.6vh, 1.1rem); }
   .ascii { margin-bottom: 0.75rem; }
-  .ascii pre { font-size: calc(100cqw / 50); }
+  .ascii > pre { font-size: calc(100cqw / 50); }
   .ascii .ascii__compact { font-size: calc(100cqw / 26.5); }
   .btn { min-height: 2.35rem; padding-block: 0.52rem 0.48rem; }
   .actions { margin-top: 0.65rem; }
@@ -270,3 +282,6 @@ html.no-js .theme-toggle { display: none; }
   *, *::before, *::after { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; }
   .tagline__cursor { animation: none; }
 }
+
+/* Smooth day / night change; falls back to an instant swap without support. */
+::view-transition-old(root), ::view-transition-new(root) { animation-duration: 0.22s; animation-timing-function: ease-out; }

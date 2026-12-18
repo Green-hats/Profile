@@ -40,16 +40,27 @@
   sync();
   root.classList.remove("no-js");
 
+  const commit = (next) => {
+    choice = next;
+    write(choice);
+    sync();
+  };
+
+  const transition = (next) => {
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (document.startViewTransition && document.visibilityState === "visible" && !reduce) {
+      document.startViewTransition(() => commit(next));
+    } else {
+      commit(next);
+    }
+  };
+
   for (const option of options) {
-    option.addEventListener("click", () => {
-      choice = option.dataset.themeChoice;
-      write(choice);
-      sync();
-    });
+    option.addEventListener("click", () => transition(option.dataset.themeChoice));
   }
 
   const onSystemChange = () => {
-    if (choice === "auto") sync();
+    if (choice === "auto") transition("auto");
   };
   if (query.addEventListener) query.addEventListener("change", onSystemChange);
 })();
