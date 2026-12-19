@@ -36,6 +36,10 @@
   --hat-glow:
     0 0 2px #38f296,
     0 0 6px rgba(56, 242, 150, 0.75);
+  --title-glow-color: #f0fff7;
+  --title-glow:
+    0 0 4px rgba(232, 255, 244, 0.52),
+    0 0 12px rgba(56, 242, 150, 0.34);
   --art-face: #bcc4d2;
   --art-blush: #d8dfe9;
   --art-ink: #f3f5f8;
@@ -73,6 +77,10 @@
   --hat-glow:
     0 0 2px rgba(20, 184, 122, 0.7),
     0 0 5px rgba(20, 184, 122, 0.35);
+  --title-glow-color: #0d241b;
+  --title-glow:
+    0 0 6px rgba(14, 122, 82, 0.28),
+    0 0 14px rgba(56, 242, 150, 0.22);
   --art-face: #8690a0;
   --art-blush: #505968;
   --art-ink: #0d1117;
@@ -107,6 +115,10 @@
   --hat-glow:
     0 0 2px #38f296,
     0 0 6px rgba(56, 242, 150, 0.75);
+  --title-glow-color: #f0fff7;
+  --title-glow:
+    0 0 4px rgba(232, 255, 244, 0.52),
+    0 0 12px rgba(56, 242, 150, 0.34);
   --art-face: #bcc4d2;
   --art-blush: #d8dfe9;
   --art-ink: #f3f5f8;
@@ -287,11 +299,12 @@ button { font: inherit; color: inherit; }
 }
 html.no-js .fx-toggle { display: none; }
 
-/* When FX is off: hide seasonal tree/snow/roof-snow and make terminal solid */
+/* When FX is off: hide seasonal tree/snow/roof-snow, stop title glow, and make terminal solid */
 :root[data-fx="off"] .scene,
 :root[data-fx="off"] .term__snow { display: none; }
 :root[data-fx="off"] .term { background: var(--surface-solid); }
 :root[data-fx="off"] .term__bar { background: var(--surface-bar-solid); }
+:root[data-fx="off"] .ascii pre { animation: none; }
 
 .theme-toggle {
   display: inline-flex;
@@ -426,6 +439,11 @@ html.no-js .theme-toggle { display: none; }
   letter-spacing: 0;
   white-space: pre;
   font-variant-ligatures: none;
+  animation: title-glow 30s ease-in-out -24.5s infinite;
+}
+@keyframes title-glow {
+  0%, 89%, 100% { color: var(--fg); text-shadow: none; }
+  94.5% { color: var(--title-glow-color); text-shadow: var(--title-glow); }
 }
 
 .tagline { font-family: var(--mono); text-align: left; }
