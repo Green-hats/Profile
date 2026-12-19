@@ -2,7 +2,7 @@
 
 Greenhats 的单屏个人主页。**一个页面、不滚动；打开就是首页。**
 
-整站只有黑白两色，唯一的例外是头像：首页的 ASCII 字符画里帽子是绿色，左上角的 logo 是一张彩色玩偶头像。默认跟随系统的白天 / 黑夜设置；右上角的 `AUTO / DAY / NIGHT` 可切换：`AUTO` 跟随系统，`DAY` / `NIGHT` 手动锁定。背景、文字、边框和字符画一起反色，字符画里的帽子绿也跟着换一档。
+整站只有黑白两色，唯一的例外是头像：首页的 ASCII 字符画里帽子是绿色，左上角的 logo 是一张彩色玩偶头像。默认跟随系统的白天 / 黑夜设置；右上角的 `AUTO / DAY / NIGHT` 可切换：`AUTO` 跟随系统，`DAY` / `NIGHT` 手动锁定（当前选项带下划线）。背景、文字、边框和字符画一起反色，字符画里的帽子绿也跟着换一档。
 
 - 左侧：`GREENHATS` 的 ASCII 字标、一句正在学的东西（Agent、Go 后端和 Android 开发，大量 vibecoding 中）、两个链接（GitHub / Blog）
 - 右侧：把圣诞玩偶头像画成 ASCII 字符画，铺满一个正方形边框（保留原图构图，没有圆形遮罩）
@@ -20,11 +20,11 @@ Greenhats 的单屏个人主页。**一个页面、不滚动；打开就是首�
 
 - **一屏封面**：整页固定为 `100svh` 并 `overflow: hidden`，不会出现滚动条。桌面左右两列，窄屏自动排成居中的单列。
 - **黑白两色 + 一顶绿帽**：背景、文字、边框全部来自 `--bg` / `--fg`，取值只有 `#000000` 和 `#ffffff`；字符画的帽子用第三个变量 `--hat`（黑夜 `#30e88f`，白天 `#0e7a52`）。左上角的玩偶 logo 是唯一的彩色照片。没有灰色、渐变或阴影。
-- **白天 / 黑夜**：默认 `AUTO` 跟随系统，也可用右上角的 `DAY` / `NIGHT` 手动锁定；选择存在 `localStorage` 的 `ghats-theme` 里，并同步 `theme-color`。没有 JS 时由 `prefers-color-scheme` 决定。
+- **白天 / 黑夜**：默认 `AUTO` 跟随系统，也可用右上角的 `DAY` / `NIGHT` 手动锁定；选择存在 `localStorage` 的 `ghats-theme` 里，并同步 `theme-color`。选中状态由 JS 写入的 `aria-pressed="true"` 驱动，CSS 给选中的选项加下划线（三个按钮背景仍相同，没有整块反色高亮）。`assets/js/theme-init.js` 在样式表之前同步读取 `localStorage` 并写好 `data-theme`，`theme.js` 仍是 `defer`——手动主题在刷新时不会先按系统主题画一遍。没有 JS 时由 `prefers-color-scheme` 决定。
 - **ASCII 头像**：由圣诞玩偶原图（去掉背景与后方胳膊后的方形裁切）按区域生成字符画，已预渲染进 `index.html`——帽子 `+` / `=`、白色帽檐 `@` / `#`、脸 `.` / `:`、头发和眼睛 `#` / `%`、腮红 `o`。同一个正方形框里放了三档分辨率：76 列、56 列、40 列，由框的宽度自动选择，字符始终看得清。帽子字符被包在 `<span class="hat">` 里，由 `--hat` 上色，其余字符保持黑白。
 - **方形 logo**：页头、favicon、PWA 图标都用同一张抠好的圣诞玩偶裁切——页头是透明底的 `assets/img/doll-64.png`；`favicon.ico` / `favicon-32.png` 也是透明底；apple-touch-icon、icon-192 / icon-512 和 maskable 图标用同一张裁切放在纯黑底上，不再有白色方底。页头 logo 直接放在页面上，没有边框。
 - **字体**：JetBrains Mono（ASCII 字标、英文标签）+ Noto Sans SC（中文），自托管并做了子集化。
-- **几乎零依赖**：一个 `index.html`、一个 `styles.css`、一个 2 KB 的主题脚本；没有框架和构建步骤，运行时只请求自己的静态文件。
+- **几乎零依赖**：一个 `index.html`、一个 `styles.css`、两个很小的主题脚本；没有框架和构建步骤，运行时只请求自己的静态文件。
 
 ## 本地预览
 
@@ -84,7 +84,8 @@ PORT=4174 npm run dev
 ├── _headers                   Cloudflare Pages / Netlify 的 CSP 等安全响应头
 ├── assets/
 │   ├── css/styles.css         全部样式：颜色变量、布局、断点、字符画三档尺寸
-│   ├── js/theme.js            白天 / 黑夜切换（唯一的脚本）
+│   ├── js/theme.js            白天 / 黑夜切换、写入 aria-pressed
+│   ├── js/theme-init.js       样式表前恢复已保存主题（防闪）
 │   ├── img/doll-64.png        页头方形玩偶 logo（64×64）
 │   ├── img/doll.jpg           圣诞玩偶原图（1024×1024，图标由透明裁切导出）
 │   └── fonts/                 JetBrains Mono / Noto Sans SC 子集 + OFL 许可证
@@ -104,7 +105,7 @@ PORT=4174 npm run dev
 - **改主字标**：`index.html` 里 `.ascii__wide`（桌面 76 列）和 `.ascii__compact`（手机 42 列）两个 `<pre>`。字号由 `100cqw / 常量` 控制，始终贴齐左栏宽度。
 - **改 ASCII 头像**：`index.html` 里的三个 `<pre class="portrait__art">` 是预渲染好的文本，直接改即可；宽度由 `calc(N * 1ch)` 固定为 N 列，字号由 `100cqw / 常量` 决定。想换一张图，需要先把新图处理成去背景的透明方形裁切图（保留原图构图，不要加圆形遮罩），再按区域重新生成字符。
 - **改 logo**：替换 `assets/img/doll-64.png` 和 `assets/img/doll.jpg`，并重新导出 favicon / PWA 图标。
-- **改白天 / 黑夜逻辑**：`assets/js/theme.js`，约 55 行。
+- **改白天 / 黑夜逻辑**：`assets/js/theme.js` 负责切换与 `aria-pressed`；`assets/js/theme-init.js` 负责在样式表之前同步恢复手动主题（必须放在样式表前）。选中样式在 `styles.css` 的 `.theme-toggle__option[aria-pressed="true"]`。
 - **改分享图**：`og.png` 就是当前页面在 1200×630 视口、黑夜模式下的截图；改完页面后用同样的视口重新截一张。
 - **页面必须保持不滚动**：根元素和 `.page` 都固定了 `100svh` 且 `overflow: hidden`。增加内容或改字号后，请在 320×568、390×844、844×390、1440×900 下确认没有内容被裁掉。
 
@@ -119,7 +120,7 @@ PORT=4174 npm run dev
 
 - 单屏布局在以下视口下均无滚动条、无文字越界、头像框保持正方形且字符画完整落在框内：1440×900、1920×1080、1366×768、1280×720、1024×768、1024×600、820×1180、768×1024、820×760、820×600、768×600、900×760、650×600、390×844、375×667、360×640、320×568、320×640、390×600、844×390。
 - 颜色审计：页面里所有文字、背景、边框、描边的计算值只有 `#000000` 和 `#ffffff`，帽子字符是 `--hat` 的两个绿色（`#30e88f` / `#0e7a52`）；左上角 logo 是彩色图片。
-- 白天 / 黑夜：`AUTO` 跟随系统并实时响应系统切换，`DAY` / `NIGHT` 手动锁定，系统变化不覆盖手动选择，刷新后保持，键盘可操作，无 JS 时隐藏按钮并跟随系统——全部通过。
+- 白天 / 黑夜：`AUTO` 跟随系统并实时响应系统切换，`DAY` / `NIGHT` 手动锁定，系统变化不覆盖手动选择，刷新后保持，键盘可操作，无 JS 时隐藏按钮并跟随系统——全部通过。选中项显示下划线、三个按钮背景一致；拦截 `theme.js` 后，保存的 `DAY` 首次加载仍为白底，不会闪回系统深色。
 - `html-validate`：0 个错误。axe-core：0 个违规项。
 - CSP：在 `_headers` 的生产 CSP 下，字体、样式、图片、脚本和 manifest 全部正常加载。
 
