@@ -75,4 +75,36 @@ describe("snowdrift simulation", () => {
     assert.equal(sim.isSettled(), false);
     assert.ok(sim.render().replaceAll("\n", "").trim() === "");
   });
+
+  it("sheds accumulated snow cleanly and re-activates columns to settle again", () => {
+    const sim = createSnowdrift(SNOW_CONFIG, createSeededRng(99));
+    sim.fill();
+    assert.equal(sim.isSettled(), true);
+
+    const partial = sim.shed(0.5);
+    assert.ok(partial.totalDropped > 0);
+    assert.ok(partial.columns.length > 0);
+    assert.equal(sim.isSettled(), false);
+
+    const full = sim.shed(1);
+    assert.ok(full.totalDropped > 0);
+    assert.ok(sim.level.every((v) => v === 0));
+    assert.equal(sim.render().replaceAll("\n", "").trim(), "");
+    assert.equal(sim.isSettled(), false);
+
+    // Shedding an already clean roof drops nothing
+    const empty = sim.shed(1);
+    assert.equal(empty.totalDropped, 0);
+    assert.equal(empty.columns.length, 0);
+
+    // Re-accumulates back to exact capacity after shedding
+    const totalCapacity = sim.cap.reduce((sum, v) => sum + v, 0);
+    let ticks = 0;
+    while (!sim.isSettled() && ticks < totalCapacity + 10) {
+      sim.step(SNOW_CONFIG.FLAKES_PER_TICK);
+      ticks++;
+    }
+    assert.equal(sim.isSettled(), true);
+    assert.deepEqual([...sim.level], [...sim.cap]);
+  });
 });

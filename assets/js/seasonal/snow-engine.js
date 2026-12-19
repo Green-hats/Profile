@@ -65,6 +65,12 @@ export function createSnowdrift(config = SNOW_CONFIG, rng = Math.random) {
   const lines = new Array(ROWS);
   let activeCount = 0;
 
+  const addActive = (x) => {
+    if (posOf[x] >= 0 || cap[x] === 0) return;
+    posOf[x] = activeCount;
+    active[activeCount++] = x;
+  };
+
   const removeActive = (x) => {
     const idx = posOf[x];
     if (idx < 0) return;
@@ -79,11 +85,29 @@ export function createSnowdrift(config = SNOW_CONFIG, rng = Math.random) {
     posOf.fill(-1);
     activeCount = 0;
     for (let x = 0; x < COLS; x++) {
-      if (cap[x] > 0) {
-        posOf[x] = activeCount;
-        active[activeCount++] = x;
-      }
+      addActive(x);
     }
+  };
+
+  /** Shake off a fraction (0..1) of accumulated snow and re-activate cleared columns. */
+  const shed = (fraction = 1) => {
+    const clamped = Math.max(0, Math.min(1, fraction));
+    let totalDropped = 0;
+    const columns = [];
+    if (clamped <= 0) return { totalDropped, columns };
+
+    for (let x = 0; x < COLS; x++) {
+      const current = level[x];
+      if (current <= 0) continue;
+      const drop = clamped >= 1 ? current : Math.min(current, Math.ceil(current * clamped));
+      if (drop <= 0) continue;
+      level[x] = current - drop;
+      totalDropped += drop;
+      columns.push({ col: x, amount: drop, before: current });
+      if (level[x] < cap[x]) addActive(x);
+    }
+
+    return { totalDropped, columns };
   };
 
   const fill = () => {
@@ -145,6 +169,7 @@ export function createSnowdrift(config = SNOW_CONFIG, rng = Math.random) {
     level,
     reset,
     fill,
+    shed,
     stepFlake,
     step,
     render,

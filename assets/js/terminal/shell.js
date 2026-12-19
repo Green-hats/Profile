@@ -52,7 +52,8 @@ export const HELP_LINES = Object.freeze([
   "# ls             列出内容  |  open <目标> 打开链接",
   "# new [目录]     新开窗口  |  quit / exit 关闭窗口",
   "# theme <模式>   切换主题  |  fx <on|off> 开关雪景",
-  "# clear / Ctrl+L 清屏      |  Tab 补全 · ↑↓ 历史",
+  "# shake          抖落积雪  |  clear / Ctrl+L 清屏",
+  "# Tab / →        幽灵补全  |  ↑↓ 浏览命令历史",
 ]);
 
 const CD_HINTS = Object.freeze({

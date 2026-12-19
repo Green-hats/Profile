@@ -132,6 +132,32 @@
     white-space: pre;
     font-variant-ligatures: none;
   }
+
+  /* ---------- Shedding Snow Particles on Window Shake ---------- */
+  .term__shed {
+    position: absolute;
+    top: 0;
+    left: 0.75rem;
+    right: 0.75rem;
+    height: 0;
+    overflow: visible;
+    pointer-events: none;
+    user-select: none;
+    z-index: 3;
+  }
+  .term__shed i {
+    position: absolute;
+    left: var(--sx, 50%);
+    top: -0.55rem;
+    color: var(--snow-pile);
+    font-family: var(--mono);
+    font-style: normal;
+    font-size: var(--sz, 0.72rem);
+    line-height: 1;
+    opacity: 0;
+    will-change: transform, opacity;
+    animation: snow-shed var(--dur, 760ms) cubic-bezier(0.28, 0.05, 0.65, 0.95) var(--delay, 0ms) forwards;
+  }
 }
 
 @keyframes twinkle {
@@ -151,6 +177,21 @@
   100% { transform: translate3d(12px, 108vh, 0); }
 }
 
+@keyframes snow-shed {
+  0% {
+    opacity: 0.95;
+    transform: translate3d(0, 0, 0);
+  }
+  24% {
+    opacity: 0.9;
+    transform: translate3d(var(--dx-mid, 8px), var(--dy-mid, 24px), 0);
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(var(--dx, 18px), var(--dy, 130px), 0);
+  }
+}
+
 @layer responsive {
   @media (max-width: 820px) {
     .tree {
@@ -159,17 +200,19 @@
       bottom: 2.3rem;
       opacity: 0.85;
     }
-    .term__snow { left: 0.65rem; right: 0.65rem; }
+    .term__snow,
+    .term__shed { left: 0.65rem; right: 0.65rem; }
   }
 }
 
 @layer overrides {
-  :root[data-fx="off"] :is(.scene, .term__snow) { display: none; }
+  :root[data-fx="off"] :is(.scene, .term__snow, .term__shed) { display: none; }
 }
 
 @layer a11y {
   @media (prefers-reduced-motion: reduce) {
-    .snow { display: none; }
+    .snow,
+    .term__shed { display: none; }
     .tree i { animation: none; }
   }
 }

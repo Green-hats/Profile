@@ -3,7 +3,7 @@ import { describe, it } from "node:test";
 import { LINKS_BY_ID } from "../assets/js/data/links.js";
 import { PROJECTS, findProject } from "../assets/js/data/projects.js";
 import { dispatchCommand } from "../assets/js/terminal/commands.js";
-import { clampWindowPosition } from "../assets/js/terminal/drag.js";
+import { clampWindowPosition, createShakeDetector } from "../assets/js/terminal/drag.js";
 import { createHistory } from "../assets/js/terminal/history.js";
 import {
   completeCommand,
@@ -224,5 +224,37 @@ describe("terminal command dispatcher & window geometry", () => {
   it("clamps dragged desktop windows inside viewport bounds", () => {
     assert.deepEqual(clampWindowPosition(9999, -9999, 1440, 900), { x: 605, y: -288 });
     assert.deepEqual(clampWindowPosition(10, -20, 1440, 900), { x: 10, y: -20 });
+  });
+
+  it("detects rapid horizontal window shakes while ignoring normal drags and jitter", () => {
+    const detector = createShakeDetector({
+      minSwingPx: 24,
+      windowMs: 500,
+      minReversals: 2,
+      cooldownMs: 400,
+    });
+
+    // Smooth single-direction drag + tiny jitter never triggers
+    assert.equal(detector.sample(100, 0), 0);
+    assert.equal(detector.sample(140, 40), 0);
+    assert.equal(detector.sample(132, 80), 0);
+    assert.equal(detector.sample(200, 120), 0);
+
+    // Single reversal (repositioning) does not trigger
+    assert.equal(detector.sample(160, 180), 0);
+
+    // Second reversal within window triggers shake
+    assert.equal(detector.sample(210, 240), 1);
+
+    // Cooldown suppresses immediate re-trigger
+    assert.equal(detector.sample(160, 300), 0);
+    assert.equal(detector.sample(210, 360), 0);
+
+    // Slow back-and-forth outside time window expires cleanly
+    detector.reset();
+    assert.equal(detector.sample(100, 1000), 0);
+    assert.equal(detector.sample(150, 1050), 0);
+    assert.equal(detector.sample(100, 1100), 0);
+    assert.equal(detector.sample(150, 1800), 0);
   });
 });

@@ -146,16 +146,39 @@ export function createWindowManager({
     state.screenEl.scrollTop = 0;
   };
 
-  const triggerShake = (state) => {
-    state.el.classList.remove("is-shaking");
-    void state.el.offsetWidth;
-    state.el.classList.add("is-shaking");
-    if (state.shakeTimer) win.clearTimeout(state.shakeTimer);
-    state.shakeTimer = win.setTimeout(() => {
+  const triggerShake = (state, { source = "command", direction = 0, animate = true } = {}) => {
+    if (animate) {
       state.el.classList.remove("is-shaking");
-      state.shakeTimer = 0;
-    }, SHAKE_MS);
-    appendLines(state, ["# snowd → shake 预览（Phase 2 接入掉雪）"], { isHint: true });
+      void state.el.offsetWidth;
+      state.el.classList.add("is-shaking");
+      if (state.shakeTimer) win.clearTimeout(state.shakeTimer);
+      state.shakeTimer = win.setTimeout(() => {
+        state.el.classList.remove("is-shaking");
+        state.shakeTimer = 0;
+      }, SHAKE_MS);
+    }
+
+    const detail = {
+      element: state.el,
+      source,
+      direction,
+      intensity: 1,
+      handled: false,
+      fxOff: false,
+      shed: 0,
+    };
+    win.dispatchEvent(new CustomEvent(EVENTS.TERM_SHAKE, { detail }));
+
+    if (source === "drag") return;
+
+    const message = detail.fxOff
+      ? "# snowd → shake（FX 已关闭）"
+      : detail.shed > 0
+        ? "# snowd → 已抖落积雪，重新降雪中"
+        : detail.handled
+          ? "# snowd → 顶边暂无积雪"
+          : "# snowd → shake";
+    appendLines(state, [message], { isHint: true });
   };
 
   const closeWindow = (state) => {
@@ -199,7 +222,7 @@ export function createWindowManager({
       },
       onClose: () => closeWindow(state),
       onOpenUrl: (url) => openExternalUrl(url, win),
-      onShake: () => triggerShake(state),
+      onShake: () => triggerShake(state, { source: "command" }),
       onPrint: (lines, opts) => appendLines(state, lines, opts),
     });
   };
@@ -298,7 +321,7 @@ export function createWindowManager({
           event.stopPropagation();
           const action = btn.dataset.termAction;
           if (action === "close") closeWindow(state);
-          else if (action === "shake") triggerShake(state);
+          else if (action === "shake") triggerShake(state, { source: "button" });
           else if (action === "center") setWindowTransform(state, 0, 0);
         },
         { signal },
@@ -312,6 +335,7 @@ export function createWindowManager({
       getPosition: () => ({ x: state.x, y: state.y }),
       setPosition: (x, y) => setWindowTransform(state, x, y),
       onFocus: () => focusWindow(state),
+      onShake: ({ direction }) => triggerShake(state, { source: "drag", direction, animate: false }),
       signal,
       win,
     });
