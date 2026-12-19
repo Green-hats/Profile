@@ -30,6 +30,10 @@
   --toggle-active-fg: #090a0d;
   --dot: #5c6372;
   --hat: #38f296;
+  --hat-hover: #c4ffe0;
+  --hat-glow:
+    0 0 2px #38f296,
+    0 0 6px rgba(56, 242, 150, 0.75);
   --art-face: #bcc4d2;
   --art-blush: #d8dfe9;
   --art-ink: #f3f5f8;
@@ -52,6 +56,10 @@
   --toggle-active-fg: #ffffff;
   --dot: #b4bcc9;
   --hat: #0e7a52;
+  --hat-hover: #14b87a;
+  --hat-glow:
+    0 0 2px rgba(20, 184, 122, 0.7),
+    0 0 5px rgba(20, 184, 122, 0.35);
   --art-face: #8690a0;
   --art-blush: #505968;
   --art-ink: #0d1117;
@@ -71,6 +79,10 @@
   --toggle-active-fg: #090a0d;
   --dot: #5c6372;
   --hat: #38f296;
+  --hat-hover: #c4ffe0;
+  --hat-glow:
+    0 0 2px #38f296,
+    0 0 6px rgba(56, 242, 150, 0.75);
   --art-face: #bcc4d2;
   --art-blush: #d8dfe9;
   --art-ink: #f3f5f8;
@@ -336,7 +348,14 @@ html.no-js .theme-toggle { display: none; }
   white-space: pre;
   font-variant-ligatures: none;
 }
-.portrait__art .hat { color: var(--hat); }
+.portrait__art .hat {
+  color: var(--hat);
+  transition: color 0.28s ease, text-shadow 0.28s ease;
+}
+.portrait:hover .portrait__art .hat {
+  color: var(--hat-hover);
+  text-shadow: var(--hat-glow);
+}
 .portrait__art .hi { color: var(--art-brim); }
 .portrait__art .ink { color: var(--art-ink); }
 .portrait__art .blush { color: var(--art-blush); }
