@@ -7,27 +7,30 @@
 
   const root = document.documentElement;
   const options = [...document.querySelectorAll("[data-theme-choice]")];
+  const fxButton = document.querySelector("[data-fx-toggle]");
   const meta = document.querySelector('meta[name="theme-color"]');
   const KEY = "ghats-theme";
+  const FX_KEY = "ghats-fx";
   const query = window.matchMedia("(prefers-color-scheme: light)");
 
-  const read = () => {
+  const read = (key) => {
     try {
-      return localStorage.getItem(KEY);
+      return localStorage.getItem(key);
     } catch {
       return null;
     }
   };
-  const write = (value) => {
+  const write = (key, value) => {
     try {
-      localStorage.setItem(KEY, value);
+      localStorage.setItem(key, value);
     } catch {
       /* private mode: the choice just won't survive a reload */
     }
   };
 
-  const saved = read();
+  const saved = read(KEY);
   let choice = saved === "auto" || saved === "day" || saved === "night" ? saved : "night";
+  let fx = read(FX_KEY) === "off" ? "off" : "on";
 
   const sync = () => {
     const theme = choice === "auto" ? (query.matches ? "day" : "night") : choice;
@@ -38,14 +41,29 @@
     }
   };
 
+  const syncFx = (notify = false) => {
+    root.dataset.fx = fx;
+    if (fxButton) fxButton.setAttribute("aria-pressed", String(fx === "on"));
+    if (notify) window.dispatchEvent(new CustomEvent("ghats:fx", { detail: { fx } }));
+  };
+
   sync();
+  syncFx(false);
   root.classList.remove("no-js");
 
   for (const option of options) {
     option.addEventListener("click", () => {
       choice = option.dataset.themeChoice;
-      write(choice);
+      write(KEY, choice);
       sync();
+    });
+  }
+
+  if (fxButton) {
+    fxButton.addEventListener("click", () => {
+      fx = fx === "on" ? "off" : "on";
+      write(FX_KEY, fx);
+      syncFx(true);
     });
   }
 
@@ -69,7 +87,7 @@
     if (key === "t") {
       event.preventDefault();
       choice = ORDER[(ORDER.indexOf(choice) + 1) % ORDER.length];
-      write(choice);
+      write(KEY, choice);
       sync();
       return;
     }

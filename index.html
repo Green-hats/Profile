@@ -39,9 +39,52 @@
   <script src="/assets/js/theme-init.js"></script>
   <link rel="stylesheet" href="/assets/css/styles.css">
   <script src="/assets/js/theme.js" defer></script>
+  <script src="/assets/js/snow.js" defer></script>
 </head>
 <body>
   <div class="page">
+    <div class="scene" aria-hidden="true">
+      <div class="snow">
+        <i>*</i><i>·</i><i>✦</i><i>·</i><i>*</i><i>·</i>
+        <i>*</i><i>·</i><i>*</i><i>✦</i><i>·</i><i>*</i>
+        <i>·</i><i>*</i><i>·</i><i>✦</i><i>*</i><i>·</i>
+        <i>*</i><i>·</i><i>*</i><i>·</i><i>✦</i><i>·</i>
+      </div>
+      <pre class="tree">                      <i class="t-star">★</i>
+                     /|\
+                    / <i class="t-g">*</i> \
+                   /  <i class="t-y">o</i>  \
+                  / <i class="t-r">*</i>   <i class="t-c">*</i> \
+                 /  <i class="t-g">o</i>   <i class="t-y">*</i>  \
+                /^ <i class="t-y">*</i>  <i class="t-r">o</i>  <i class="t-g">*</i> ^\
+                   /  <i class="t-c">*</i>  \
+                  / <i class="t-r">o</i>   <i class="t-g">*</i> \
+                 / <i class="t-y">*</i>  <i class="t-c">o</i>  <i class="t-r">*</i> \
+                /  <i class="t-g">*</i>  <i class="t-y">*</i>  <i class="t-g">o</i>  \
+               / <i class="t-c">o</i>  <i class="t-r">*</i>   <i class="t-y">o</i>  <i class="t-g">*</i> \
+              /^ <i class="t-g">*</i>  <i class="t-y">o</i>   <i class="t-r">*</i>  <i class="t-c">o</i> ^\
+                 /  <i class="t-y">*</i>   <i class="t-r">o</i>  \
+                / <i class="t-g">o</i>   <i class="t-c">*</i>   <i class="t-y">*</i> \
+               / <i class="t-r">*</i>  <i class="t-g">o</i>   <i class="t-y">*</i>  <i class="t-c">o</i> \
+              /  <i class="t-c">*</i>   <i class="t-r">o</i>  <i class="t-g">*</i>   <i class="t-y">*</i> \
+             / <i class="t-y">o</i>   <i class="t-g">*</i>   <i class="t-c">*</i>  <i class="t-r">o</i>  <i class="t-g">*</i> \
+            / <i class="t-g">*</i>  <i class="t-r">o</i>   <i class="t-y">*</i>  <i class="t-c">o</i>   <i class="t-r">*</i>   \
+           /^  <i class="t-c">*</i>  <i class="t-y">o</i>   <i class="t-g">*</i>   <i class="t-r">*</i>  <i class="t-y">o</i>  ^\
+              /  <i class="t-r">o</i>   <i class="t-g">*</i>   <i class="t-y">o</i>   <i class="t-c">*</i>  \
+             / <i class="t-y">*</i>   <i class="t-c">*</i>   <i class="t-r">o</i>   <i class="t-g">*</i>   <i class="t-y">o</i> \
+            /  <i class="t-g">o</i>  <i class="t-r">*</i>  <i class="t-y">o</i>   <i class="t-c">*</i>   <i class="t-g">*</i>  <i class="t-r">*</i> \
+           / <i class="t-c">*</i>  <i class="t-y">*</i>   <i class="t-g">*</i>  <i class="t-r">o</i>   <i class="t-y">*</i>  <i class="t-c">o</i>  <i class="t-g">*</i> \
+          / <i class="t-r">o</i>   <i class="t-g">*</i>  <i class="t-c">o</i>   <i class="t-y">*</i>  <i class="t-r">*</i>   <i class="t-g">*</i>   <i class="t-y">o</i> \
+         / <i class="t-y">*</i>  <i class="t-c">o</i>   <i class="t-r">*</i>   <i class="t-g">*</i>  <i class="t-y">o</i>   <i class="t-c">*</i>  <i class="t-r">o</i>  <i class="t-g">*</i> \
+        /_____________________________\
+                     <i class="t-trunk">|###|</i>
+           <i class="g-r">_v_</i>       <i class="t-trunk">|###|</i>     <i class="g-c">_v_</i>
+         <i class="g-r">┌──┬──┐</i>   <i class="g-g">__</i><i class="t-trunk">|###|</i><i class="g-g">__</i> <i class="g-c">╔══╦══╗</i>
+   <i class="g-y">_v_</i>   <i class="g-r">│  │  │</i>  <i class="g-g">┌───┬───┐</i>  <i class="g-c">║  ║  ║</i>
+ <i class="g-y">┌─┬─┐</i>   <i class="g-r">├──┼──┤</i>  <i class="g-g">├───┼───┤</i>  <i class="g-c">╠══╬══╣</i>
+ <i class="g-y">└─┴─┘</i>   <i class="g-r">└──┴──┘</i>  <i class="g-g">└───┴───┘</i>  <i class="g-c">╚══╩══╝</i></pre>
+    </div>
+
     <div class="wrap">
       <header class="top">
         <a class="brand" href="/" aria-label="ghats.foo — 首页">
@@ -50,6 +93,7 @@
         </a>
 
         <div class="top__end">
+          <button class="fx-toggle" type="button" data-fx-toggle aria-pressed="true" aria-label="开关背景与动效" title="开关背景与动效">FX</button>
           <div class="theme-toggle" role="group" aria-label="主题模式：跟随系统 / 白天 / 黑夜">
             <button class="theme-toggle__option" type="button" data-theme-choice="auto" aria-pressed="false" title="跟随系统">AUTO</button>
             <span class="theme-toggle__sep" aria-hidden="true">/</span>
@@ -64,6 +108,10 @@
         <h1 class="sr-only">Greenhats — 正在学习 Agent、Go 后端和 Android 开发，大量 vibecoding 中</h1>
 
         <section class="term" aria-label="Greenhats 终端名片">
+          <div class="term__snow" aria-hidden="true">
+            <pre>              ····░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░····                                             ····░░░░░░░░░░░░░░░░····
+    ··░░▒▒▓▓██████████████████████████████████████████████████████▓▓▒▒░░░░░░░░▒▒▒▒▓▓▓▓██████████████████████████████████████████████▓▓▒▒░░··            </pre>
+          </div>
           <div class="term__bar" aria-hidden="true">
             <span class="term__lights"><i></i><i></i><i></i></span>
             <span class="term__title">~/now</span>

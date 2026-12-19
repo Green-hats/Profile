@@ -9,6 +9,10 @@
       const light = window.matchMedia("(prefers-color-scheme: light)").matches;
       document.documentElement.dataset.theme = light ? "day" : "night";
     }
+    const savedFx = localStorage.getItem("ghats-fx");
+    if (savedFx === "off" || savedFx === "on") {
+      document.documentElement.dataset.fx = savedFx;
+    }
   } catch {
     /* storage blocked: theme.js and prefers-color-scheme still handle it */
   }
