@@ -1,4 +1,4 @@
-/* Shared configuration constants and safe browser storage helpers. */
+/* Shared configuration constants, media queries, events, and safe storage helpers. */
 
 export const STORAGE_KEYS = Object.freeze({
   THEME: "ghats-theme",
@@ -27,19 +27,24 @@ export const EVENTS = Object.freeze({
 export const MEDIA = Object.freeze({
   LIGHT_SCHEME: "(prefers-color-scheme: light)",
   REDUCED_MOTION: "(prefers-reduced-motion: reduce)",
+  MOBILE: "(max-width: 820px)",
 });
 
-export function readStorage(key) {
+function getDefaultStorage() {
+  return typeof window !== "undefined" ? window.localStorage : null;
+}
+
+export function readStorage(key, storage = getDefaultStorage()) {
   try {
-    return window.localStorage.getItem(key);
+    return storage ? storage.getItem(key) : null;
   } catch {
     return null;
   }
 }
 
-export function writeStorage(key, value) {
+export function writeStorage(key, value, storage = getDefaultStorage()) {
   try {
-    window.localStorage.setItem(key, value);
+    storage?.setItem(key, value);
   } catch {
     /* Storage unavailable: preference remains active for current session only. */
   }

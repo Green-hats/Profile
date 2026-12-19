@@ -80,6 +80,10 @@ async function loadSecurityHeaders(root) {
 }
 
 export async function resolveRequest(rawUrl, root = ROOT) {
+  if (typeof rawUrl === "string" && rawUrl.startsWith("//")) {
+    return { status: 400 };
+  }
+
   let pathname;
   try {
     // Prefix with single origin and reject scheme-relative //host paths.
@@ -116,6 +120,7 @@ export async function resolveRequest(rawUrl, root = ROOT) {
       }
       return { status: 404 };
     }
+    if (!info.isFile()) return { status: 404 };
     return { status: 200, filePath };
   } catch {
     return { status: 404 };

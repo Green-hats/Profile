@@ -39,10 +39,12 @@
   <script src="/assets/js/boot.js"></script>
   <link rel="stylesheet" href="/assets/css/tokens.css">
   <link rel="stylesheet" href="/assets/css/base.css">
-  <link rel="stylesheet" href="/assets/css/components.css">
+  <link rel="stylesheet" href="/assets/css/terminal.css">
+  <link rel="stylesheet" href="/assets/css/card.css">
+  <link rel="stylesheet" href="/assets/css/projects.css">
   <link rel="stylesheet" href="/assets/css/seasonal.css">
   <script type="module" src="/assets/js/main.js"></script>
-  <script type="module" src="/assets/js/snow.js"></script>
+  <script type="module" src="/assets/js/seasonal/snow.js"></script>
 </head>
 <body>
   <div class="page">
@@ -138,7 +140,7 @@
               <label class="term__cwd" for="term-input-1" data-term-cwd>~</label>
               <span class="term__dollar" aria-hidden="true">$</span>
               <span class="term__line">
-                <span class="term__mirror" aria-hidden="true"><span class="term__typed" data-term-typed></span><span class="term__caret"></span><span class="term__ghost" data-term-ghost>cd card</span></span>
+                <span class="term__mirror" aria-hidden="true"><span class="term__typed" data-term-typed></span><span class="term__caret"></span><span class="term__after" data-term-after></span><span class="term__ghost" data-term-ghost>cd card</span></span>
                 <input class="term__input" id="term-input-1" data-term-input type="text" spellcheck="false" autocapitalize="off" autocorrect="off" autocomplete="off" aria-label="终端命令输入">
               </span>
             </form>
@@ -146,7 +148,7 @@
         </section>
 
         <template data-card-template>
-          <div class="term__body term__body--now">
+          <div class="term__body term__body--card">
             <div class="intro-head">
               <div class="ascii" aria-hidden="true">
                 <pre class="ascii__wide"> ██████╗ ██████╗ ███████╗███████╗███╗   ██╗██╗  ██╗ █████╗ ████████╗███████╗

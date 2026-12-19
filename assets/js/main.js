@@ -1,10 +1,10 @@
 /* Core application entry point: theme, FX toggle, terminal windows, and shortcuts.
-   Seasonal snowdrift stays decoupled in snow.js for easy swap/removal. */
+   Seasonal snowdrift stays decoupled in seasonal/snow.js for easy swap/removal. */
 
-import { createFxController } from "./fx.js";
-import { initShortcuts } from "./shortcuts.js";
-import { createThemeController } from "./theme.js";
-import { createWindowManager } from "./windows.js";
+import { createFxController } from "./core/fx.js";
+import { initShortcuts } from "./core/shortcuts.js";
+import { createThemeController } from "./core/theme.js";
+import { createWindowManager } from "./terminal/manager.js";
 
 const theme = createThemeController();
 const fx = createFxController();

@@ -35,6 +35,8 @@ describe("preview server helpers", () => {
     assert.ok(rootRes.filePath.endsWith("/index.html"));
 
     assert.equal((await resolveRequest("/assets/css/tokens.css")).status, 200);
+    assert.equal((await resolveRequest("/assets/css/terminal.css")).status, 200);
+    assert.equal((await resolveRequest("//evil.com/index.html")).status, 400);
     assert.equal((await resolveRequest("/..%2f..%2fetc/passwd")).status, 403);
     assert.equal((await resolveRequest("/%2e%2e/etc/passwd")).status, 404);
     assert.equal((await resolveRequest("/.git/HEAD")).status, 403);

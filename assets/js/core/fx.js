@@ -16,8 +16,9 @@ export function createFxController({
   root = document.documentElement,
   button = document.querySelector("[data-fx-toggle]"),
   win = window,
+  storage = undefined,
 } = {}) {
-  let state = normalizeFxState(readStorage(STORAGE_KEYS.FX));
+  let state = normalizeFxState(readStorage(STORAGE_KEYS.FX, storage));
 
   const apply = (notify = false) => {
     root.dataset.fx = state;
@@ -30,7 +31,7 @@ export function createFxController({
   const setState = (next, { persist = true, notify = true } = {}) => {
     const normalized = normalizeFxState(next);
     state = normalized;
-    if (persist) writeStorage(STORAGE_KEYS.FX, state);
+    if (persist) writeStorage(STORAGE_KEYS.FX, state, storage);
     apply(notify);
   };
 

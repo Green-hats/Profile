@@ -5,7 +5,7 @@ import {
   buildCapacityCurve,
   createSnowdrift,
   smoothstep,
-} from "../assets/js/snow.js";
+} from "../assets/js/seasonal/snow-engine.js";
 
 function createSeededRng(seed = 42) {
   let state = seed >>> 0;

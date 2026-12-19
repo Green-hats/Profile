@@ -1,6 +1,9 @@
 /* Quiet terminal keyboard shortcuts:
-   1-4 open links, T cycles theme, F toggles FX,
-   / or : focuses command input, Enter respawns if exited. */
+   1-4 open profile links (flashing rendered card button if visible),
+   T cycles theme, F toggles FX, / or : focuses command input, Enter respawns if exited. */
+
+import { LINKS_BY_HOTKEY } from "../data/links.js";
+import { openExternalUrl } from "./dom.js";
 
 const EDITABLE_TAGS = new Set(["INPUT", "TEXTAREA", "SELECT"]);
 const ACTIVE_FLASH_MS = 180;
@@ -10,34 +13,36 @@ export function isEditableTarget(target) {
   return EDITABLE_TAGS.has(target.tagName) || Boolean(target.isContentEditable);
 }
 
+function findHotkeyElement(key, doc) {
+  if (!doc?.querySelector) return null;
+  return (
+    doc.querySelector(`.term.is-focused [data-hotkey="${key}"]`) ||
+    doc.querySelector(`[data-hotkey="${key}"]`)
+  );
+}
+
 export function initShortcuts({
   onCycleTheme,
   onToggleFx,
   onFocusCommand,
   onRespawn,
   isExited,
-  onNavigateProject,
-  links = [...document.querySelectorAll("[data-hotkey]")],
+  linksByHotkey = LINKS_BY_HOTKEY,
   doc = document,
   win = window,
 } = {}) {
-  const hotkeys = new Map();
-  for (const link of links) {
-    const key = link.dataset?.hotkey?.toLowerCase();
-    if (key) hotkeys.set(key, link);
-  }
+  const activeTimers = new Map();
 
-  const activeTimers = new WeakMap();
-
-  const flashLink = (link) => {
-    const prevTimer = activeTimers.get(link);
+  const flashElement = (el) => {
+    if (!el) return;
+    const prevTimer = activeTimers.get(el);
     if (prevTimer) win.clearTimeout(prevTimer);
-    link.classList.add("is-active");
+    el.classList.add("is-active");
     const timer = win.setTimeout(() => {
-      link.classList.remove("is-active");
-      activeTimers.delete(link);
+      el.classList.remove("is-active");
+      activeTimers.delete(el);
     }, ACTIVE_FLASH_MS);
-    activeTimers.set(link, timer);
+    activeTimers.set(el, timer);
   };
 
   const handleKeydown = (event) => {
@@ -66,20 +71,6 @@ export function initShortcuts({
       return;
     }
 
-    if (event.key === "ArrowDown" || event.key === "j") {
-      if (onNavigateProject?.(1)) {
-        event.preventDefault();
-        return;
-      }
-    }
-
-    if (event.key === "ArrowUp" || event.key === "k") {
-      if (onNavigateProject?.(-1)) {
-        event.preventDefault();
-        return;
-      }
-    }
-
     const key = event.key.toLowerCase();
     if (key === "t") {
       event.preventDefault();
@@ -93,11 +84,11 @@ export function initShortcuts({
       return;
     }
 
-    const link = hotkeys.get(key);
+    const link = linksByHotkey[key];
     if (link) {
       event.preventDefault();
-      flashLink(link);
-      win.open(link.href, "_blank", "noopener,noreferrer");
+      flashElement(findHotkeyElement(key, doc));
+      openExternalUrl(link.url, win);
     }
   };
 
@@ -106,11 +97,11 @@ export function initShortcuts({
   return {
     destroy: () => {
       doc.removeEventListener("keydown", handleKeydown);
-      for (const link of hotkeys.values()) {
-        const timer = activeTimers.get(link);
-        if (timer) win.clearTimeout(timer);
-        link.classList.remove("is-active");
+      for (const [el, timer] of activeTimers) {
+        win.clearTimeout(timer);
+        el.classList.remove("is-active");
       }
+      activeTimers.clear();
     },
   };
 }

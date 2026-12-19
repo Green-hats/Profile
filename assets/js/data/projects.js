@@ -1,4 +1,4 @@
-/* Curated open-source projects for ~/projects.
+/* Curated open-source projects catalog for ~/projects.
    Data sourced from github.com/Green-hats and github.com/Greendot-galgame. */
 
 /** Subsetted Symbols Nerd Font Mono glyphs (see assets/fonts/nerd-icons.woff2). */
@@ -52,3 +52,14 @@ export const PROJECTS = Object.freeze([
     demo: "",
   }),
 ]);
+
+/** Match a project by exact id/name first, then by id/name prefix. */
+export function findProject(query, projects = PROJECTS) {
+  const q = (query || "").trim().toLowerCase();
+  if (!q) return null;
+  return (
+    projects.find((p) => p.id.toLowerCase() === q || p.name.toLowerCase() === q) ||
+    projects.find((p) => p.id.toLowerCase().startsWith(q) || p.name.toLowerCase().startsWith(q)) ||
+    null
+  );
+}

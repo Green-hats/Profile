@@ -30,8 +30,9 @@ export function createThemeController({
   meta = document.querySelector('meta[name="theme-color"]'),
   media = window.matchMedia(MEDIA.LIGHT_SCHEME),
   win = window,
+  storage = undefined,
 } = {}) {
-  const saved = readStorage(STORAGE_KEYS.THEME);
+  const saved = readStorage(STORAGE_KEYS.THEME, storage);
   let choice = isValidThemeChoice(saved) ? saved : DEFAULT_THEME;
 
   const apply = () => {
@@ -46,7 +47,7 @@ export function createThemeController({
   const setChoice = (next, { persist = true } = {}) => {
     if (!isValidThemeChoice(next)) return;
     choice = next;
-    if (persist) writeStorage(STORAGE_KEYS.THEME, choice);
+    if (persist) writeStorage(STORAGE_KEYS.THEME, choice, storage);
     apply();
   };
 
