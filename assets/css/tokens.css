@@ -1,7 +1,10 @@
 /* ------------------------------------------------------------------
-   Fonts & Design Tokens
+   Fonts, Cascade Layers & Core Design Tokens
    Single source of truth for Night (default) and Day themes.
+   Seasonal tokens live independently in seasonal.css.
    ------------------------------------------------------------------ */
+
+@layer reset, tokens, base, components, seasonal, responsive, overrides, a11y;
 
 @font-face {
   font-family: "JetBrains Mono";
@@ -10,6 +13,7 @@
   font-weight: 100 800;
   font-display: swap;
 }
+
 @font-face {
   font-family: "Noto Sans SC";
   src: url("../fonts/noto-sans-sc-var.woff2") format("woff2");
@@ -18,101 +22,91 @@
   font-display: swap;
 }
 
-:root,
-:root[data-theme="night"] {
-  /* Surfaces & borders */
-  --bg: #090a0d;
-  --surface: rgba(18, 20, 24, 0.72);
-  --surface-bar: rgba(26, 29, 36, 0.80);
-  --surface-solid: #121418;
-  --surface-bar-solid: #1a1d24;
-  --border: #383d4a;
-  --border-subtle: #2b2f3a;
+@layer tokens {
+  :root,
+  :root[data-theme="night"] {
+    color-scheme: dark;
 
-  /* Typography & chrome */
-  --fg: #ffffff;
-  --fg-soft: #e4e7ec;
-  --fg-muted: #a8b0be;
-  --toggle-active-bg: #f3f5f8;
-  --toggle-active-fg: #090a0d;
-  --dot: #5c6372;
+    /* Surfaces & borders */
+    --bg: #090a0d;
+    --surface: rgba(18, 20, 24, 0.72);
+    --surface-bar: rgba(26, 29, 36, 0.80);
+    --surface-solid: #121418;
+    --surface-bar-solid: #1a1d24;
+    --border: #383d4a;
+    --border-subtle: #2b2f3a;
 
-  /* Signature green & phosphor accents */
-  --hat: #38f296;
-  --hat-hover: #c4ffe0;
-  --hat-glow:
-    0 0 2px #38f296,
-    0 0 6px rgba(56, 242, 150, 0.75);
-  --title-glow-color: #ffffff;
-  --title-glow:
-    0 0 5px rgba(255, 255, 255, 0.62),
-    0 0 13px rgba(175, 255, 218, 0.28);
+    /* Typography & chrome */
+    --fg: #ffffff;
+    --fg-soft: #e4e7ec;
+    --fg-muted: #a8b0be;
+    --toggle-active-bg: #f3f5f8;
+    --toggle-active-fg: #090a0d;
+    --dot: #5c6372;
+    --dot-close: #ff5f57;
+    --dot-min: #febc2e;
+    --dot-max: #28c840;
 
-  /* ASCII portrait tonal layers */
-  --art-face: #bcc4d2;
-  --art-blush: #d8dfe9;
-  --art-ink: #f3f5f8;
-  --art-brim: #ffffff;
-  --art-weight: 600;
+    /* Signature green & phosphor accents */
+    --hat: #38f296;
+    --hat-hover: #c4ffe0;
+    --hat-glow:
+      0 0 2px #38f296,
+      0 0 6px rgba(56, 242, 150, 0.75);
+    --title-glow-color: #ffffff;
+    --title-glow:
+      0 0 5px rgba(255, 255, 255, 0.62),
+      0 0 13px rgba(175, 255, 218, 0.28);
 
-  /* Seasonal Christmas layer */
-  --snow: rgba(226, 234, 246, 0.45);
-  --snow-pile: #dce5f2;
-  --tree-pine: #34664e;
-  --tree-trunk: #6b4f3b;
-  --tree-star: #ffd166;
-  --tree-star-glow: 0 0 8px rgba(255, 209, 102, 0.55);
-  --orn-g: #38f296;
-  --orn-r: #f2646d;
-  --orn-y: #f5c85b;
-  --orn-c: #58d5f5;
+    /* ASCII portrait tonal layers */
+    --art-face: #bcc4d2;
+    --art-blush: #d8dfe9;
+    --art-ink: #f3f5f8;
+    --art-brim: #ffffff;
+    --art-weight: 600;
 
-  /* Layout & stacks */
-  --mono: "JetBrains Mono", "Noto Sans SC", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
-  --sans: "Noto Sans SC", -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
-  --gutter: clamp(1rem, 4vw, 3rem);
-}
+    /* Layout, stacks, radii & motion */
+    --mono: "JetBrains Mono", "Noto Sans SC", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+    --sans: "Noto Sans SC", -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+    --gutter: clamp(1rem, 4vw, 3rem);
+    --radius-sm: 4px;
+    --radius-md: 7px;
+    --radius-lg: 12px;
+    --ease-fast: 0.14s ease;
+  }
 
-:root[data-theme="day"] {
-  --bg: #f2f4f7;
-  --surface: rgba(255, 255, 255, 0.74);
-  --surface-bar: rgba(247, 248, 250, 0.84);
-  --surface-solid: #ffffff;
-  --surface-bar-solid: #f7f8fa;
-  --border: #ccd3de;
-  --border-subtle: #e1e5ed;
+  :root[data-theme="day"] {
+    color-scheme: light;
 
-  --fg: #0d1117;
-  --fg-soft: #363e4b;
-  --fg-muted: #5a6373;
-  --toggle-active-bg: #0d1117;
-  --toggle-active-fg: #ffffff;
-  --dot: #b4bcc9;
+    --bg: #f2f4f7;
+    --surface: rgba(255, 255, 255, 0.74);
+    --surface-bar: rgba(247, 248, 250, 0.84);
+    --surface-solid: #ffffff;
+    --surface-bar-solid: #f7f8fa;
+    --border: #ccd3de;
+    --border-subtle: #e1e5ed;
 
-  --hat: #0e7a52;
-  --hat-hover: #14b87a;
-  --hat-glow:
-    0 0 2px rgba(20, 184, 122, 0.7),
-    0 0 5px rgba(20, 184, 122, 0.35);
-  --title-glow-color: #0d1117;
-  --title-glow:
-    0 0 5px rgba(255, 255, 255, 0.75),
-    0 0 12px rgba(56, 242, 150, 0.22);
+    --fg: #0d1117;
+    --fg-soft: #363e4b;
+    --fg-muted: #5a6373;
+    --toggle-active-bg: #0d1117;
+    --toggle-active-fg: #ffffff;
+    --dot: #b4bcc9;
 
-  --art-face: #8690a0;
-  --art-blush: #505968;
-  --art-ink: #0d1117;
-  --art-brim: #2c3442;
-  --art-weight: 500;
+    --hat: #0e7a52;
+    --hat-hover: #14b87a;
+    --hat-glow:
+      0 0 2px rgba(20, 184, 122, 0.7),
+      0 0 5px rgba(20, 184, 122, 0.35);
+    --title-glow-color: #0d1117;
+    --title-glow:
+      0 0 5px rgba(255, 255, 255, 0.75),
+      0 0 12px rgba(56, 242, 150, 0.22);
 
-  --snow: rgba(112, 128, 150, 0.36);
-  --snow-pile: #c9d6e6;
-  --tree-pine: #89b09c;
-  --tree-trunk: #9a806b;
-  --tree-star: #d49212;
-  --tree-star-glow: none;
-  --orn-g: #0e7a52;
-  --orn-r: #c94650;
-  --orn-y: #c48812;
-  --orn-c: #2b83a8;
+    --art-face: #8690a0;
+    --art-blush: #505968;
+    --art-ink: #0d1117;
+    --art-brim: #2c3442;
+    --art-weight: 500;
+  }
 }

@@ -16,7 +16,7 @@ Greenhats 的单屏 ANSI 终端风格赛博名片。**一个页面、不滚动�
   <img src="docs/preview-mobile.png" width="280" alt="ghats.foo 手机版预览">
 </p>
 
-## 本地预览
+## 本地预览与校验
 
 需要 Node.js 18+，不需要 `npm install`。
 
@@ -31,7 +31,14 @@ npm run dev
 PORT=4174 npm run dev
 ```
 
-`npm run dev` 实际运行的是 [scripts/serve.mjs](scripts/serve.mjs)，一个无依赖的本地静态服务器。页面使用根路径资源（`/assets/...`），请不要用 `file://` 直接双击 `index.html`。
+静态完整性、严格 CSP 一致性与单元测试：
+
+```bash
+npm run verify
+# 或分别运行：npm run check / npm test
+```
+
+`npm run dev` 运行 [scripts/serve.mjs](scripts/serve.mjs)，一个无依赖的本地静态服务器，会自动应用 [_headers](_headers) 中的安全与 CSP 规则。页面使用根路径资源（`/assets/...`），请不要用 `file://` 直接双击 `index.html`。
 
 ## 文件结构
 
@@ -39,22 +46,27 @@ PORT=4174 npm run dev
 .
 ├── index.html                 唯一页面（全部语义内容与字符画）
 ├── CNAME                      ghats.foo
-├── favicon.ico / favicon-32.png
-├── apple-touch-icon.png
-├── icon-192.png / icon-512.png / icon-maskable-512.png
+├── favicon.ico                根路径浏览器默认图标
 ├── og.png                     1200×630 社交分享图
-├── site.webmanifest
+├── site.webmanifest           PWA 清单
 ├── robots.txt / sitemap.xml
-├── _headers                   Cloudflare Pages / Netlify 的严格 CSP 安全响应头
+├── _headers                   Cloudflare Pages / Netlify 严格 CSP 安全响应头
+├── .editorconfig              统一缩进与换行规则（保留 HTML 内 <pre> 尾随空格）
 ├── assets/
 │   ├── css/
-│   │   ├── tokens.css         字体声明与黑夜 / 白天全部颜色变量（单一数据源）
-│   │   ├── base.css           核心布局、Ghostty 终端窗口、字符画与响应式断点
-│   │   └── seasonal.css       圣诞背景树、飘雪、顶边积雪与 FX 开关样式（独立可插拔）
+│   │   ├── tokens.css         @layer 级联顺序、字体声明与黑夜 / 白天核心配色变量
+│   │   ├── base.css           重置、无障碍工具类、单屏壳层与页头 / 页脚控件
+│   │   ├── components.css     Ghostty 终端窗口、字标、状态行、链接、三档字符画与响应式断点
+│   │   └── seasonal.css       独立可插拔圣诞层（季节配色、背景树、飘雪、顶边积雪与 FX 开关）
 │   ├── js/
-│   │   ├── theme-init.js      样式表前同步恢复 theme 与 fx 状态（防闪烁）
-│   │   ├── theme.js           主题切换、FX 开关与键盘快捷键（1-4 / T / F）
-│   │   └── snow.js            窗口顶部元胞积雪算法（逐格密度步进 + 沙堆松弛）
+│   │   ├── boot.js            样式表前同步恢复 theme、theme-color 与 fx（防首屏闪烁）
+│   │   ├── config.js          共享常量与安全 localStorage 封装
+│   │   ├── theme.js           AUTO / DAY / NIGHT 主题状态机（含系统配色与跨标签页同步）
+│   │   ├── fx.js              FX 开关状态控制、自定义事件与跨标签页同步
+│   │   ├── shortcuts.js       静默快捷键（1-4 / T / F，含输入法与长按防重保护）
+│   │   ├── main.js            核心 ES Module 入口
+│   │   └── snow.js            独立季节积雪引擎（元胞沙堆松弛模拟 + rAF 渲染控制）
+│   ├── icons/                 favicon-32 / apple-touch-icon / PWA 图标集
 │   ├── img/
 │   │   ├── doll-64.png        页头方形玩偶 logo（64×64 透明底）
 │   │   └── doll.jpg           圣诞玩偶原图（1024×1024）
@@ -63,17 +75,23 @@ PORT=4174 npm run dev
 │   ├── preview-desktop.png    1440×900 黑夜
 │   ├── preview-day.png        1440×900 白天
 │   └── preview-mobile.png     390×844 黑夜
-├── scripts/serve.mjs          无依赖本地静态预览服务器
+├── scripts/
+│   ├── serve.mjs              无依赖本地静态预览服务器（复现 _headers CSP）
+│   └── check.mjs              零依赖静态资源引用、严格 CSP、配色一致性与语法校验
+├── tests/
+│   ├── snow.test.mjs          元胞积雪模拟单元测试
+│   ├── theme.test.mjs         主题 / FX / 快捷键辅助函数单元测试
+│   └── serve.test.mjs         预览服务器 MIME、路径安全与 HTTP 行为测试
 ├── package.json
 └── README.md
 ```
 
 ## 维护与定制
 
-- **改配色**：所有黑夜 / 白天颜色与发光参数集中在 [assets/css/tokens.css](assets/css/tokens.css)。
-- **改季节限定效果**：全部隔离在 [assets/css/seasonal.css](assets/css/seasonal.css) 与 [assets/js/snow.js](assets/js/snow.js)，换季时可整体替换或移除而不影响核心名片。
+- **改配色**：核心黑夜 / 白天颜色与发光参数集中在 [assets/css/tokens.css](assets/css/tokens.css)；季节主题色集中在 [assets/css/seasonal.css](assets/css/seasonal.css)。
+- **改季节限定效果**：全部隔离在 [assets/css/seasonal.css](assets/css/seasonal.css) 与 [assets/js/snow.js](assets/js/snow.js)，换季时可直接移除或替换而不影响核心名片。
 - **改文案 / 链接**：直接编辑 [index.html](index.html)。中文使用 Google Fonts 子集化的 `Noto Sans SC`，新增子集外中文会平滑回退到系统无衬线字体；如需字形完全一致，可重新生成字体子集。
-- **严格 CSP**：[_headers](_headers) 禁用 `unsafe-inline`，全站零内联样式、零内联脚本。
+- **严格 CSP**：[_headers](_headers) 禁用 `unsafe-inline`，全站零内联样式、零内联脚本，可通过 `npm run check` 自动校验。
 
 ## 许可
 

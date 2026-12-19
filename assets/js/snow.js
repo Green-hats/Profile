@@ -1,46 +1,72 @@
 /* Cellular ANSI snow accumulation on top of the terminal window.
-   Each flake lands on a column, relaxes to lower neighbors (sandpile
-   smoothing), and steps one discrete density glyph at a time:
-   " " -> "·" -> "░" -> "▒" -> "▓" -> "█". Stops once settled. */
-(() => {
-  "use strict";
+   Each flake lands on an active column, relaxes to lower neighbors
+   (sandpile smoothing), and steps one discrete density glyph at a time:
+   " " -> "·" -> "░" -> "▒" -> "▓" -> "█". Stops cleanly once settled. */
 
-  const pre = document.querySelector(".term__snow pre");
-  if (!pre) return;
+import { EVENTS, FX_STATES, MEDIA } from "./config.js";
 
-  const CHARS = [" ", "·", "░", "▒", "▓", "█"];
-  const COLS = 152;
-  const ROWS = 4;
-  const MAX_PER_ROW = CHARS.length - 1;
-  const MAX_LEVEL = 18;
-  const EDGE_FADE_COLS = 12;
-  const FLAKES_PER_TICK = 8;
-  const TICK_MS = 70;
+export const SNOW_CONFIG = Object.freeze({
+  CHARS: Object.freeze([" ", "·", "░", "▒", "▓", "█"]),
+  COLS: 152,
+  ROWS: 4,
+  MAX_LEVEL: 18,
+  EDGE_FADE_COLS: 12,
+  FLAKES_PER_TICK: 8,
+  TICK_MS: 70,
+  RELAX_PASSES: 2,
+  WAVE_BASE: 10.5,
+  WAVE_SIN_AMP: 5.2,
+  WAVE_SIN_FREQ: 2.15,
+  WAVE_SIN_PHASE: -0.15,
+  WAVE_COS_AMP: 2.5,
+  WAVE_COS_FREQ: 3.05,
+  WAVE_COS_PHASE: 0.45,
+});
 
-  const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+export function smoothstep(t) {
+  const c = Math.max(0, Math.min(1, t));
+  return c * c * (3 - 2 * c);
+}
 
-  const smoothstep = (t) => {
-    const c = Math.max(0, Math.min(1, t));
-    return c * c * (3 - 2 * c);
-  };
+/** Build a smooth undulating snow capacity curve tapering gently at both edges. */
+export function buildCapacityCurve(config = SNOW_CONFIG) {
+  const {
+    COLS,
+    MAX_LEVEL,
+    EDGE_FADE_COLS,
+    WAVE_BASE,
+    WAVE_SIN_AMP,
+    WAVE_SIN_FREQ,
+    WAVE_SIN_PHASE,
+    WAVE_COS_AMP,
+    WAVE_COS_FREQ,
+    WAVE_COS_PHASE,
+  } = config;
 
-  /* Build smooth 4-row undulating snow capacity curve (0..18). */
   const cap = new Uint8Array(COLS);
   for (let x = 0; x < COLS; x++) {
-    const u = x / (COLS - 1);
+    const u = COLS > 1 ? x / (COLS - 1) : 0;
     const fade = smoothstep(x / EDGE_FADE_COLS) * smoothstep((COLS - 1 - x) / EDGE_FADE_COLS);
     const wave =
-      10.5 +
-      5.2 * Math.sin(u * Math.PI * 2.15 - 0.15) +
-      2.5 * Math.cos(u * Math.PI * 3.05 + 0.45);
+      WAVE_BASE +
+      WAVE_SIN_AMP * Math.sin(u * Math.PI * WAVE_SIN_FREQ + WAVE_SIN_PHASE) +
+      WAVE_COS_AMP * Math.cos(u * Math.PI * WAVE_COS_FREQ + WAVE_COS_PHASE);
     cap[x] = Math.round(Math.max(0, Math.min(MAX_LEVEL, wave * fade)));
   }
+  return cap;
+}
 
+/** Pure cellular sandpile snowdrift simulation (DOM-free, deterministic with custom rng). */
+export function createSnowdrift(config = SNOW_CONFIG, rng = Math.random) {
+  const { CHARS, COLS, ROWS, RELAX_PASSES } = config;
+  const maxPerRow = CHARS.length - 1;
+  const cap = buildCapacityCurve(config);
   const level = new Uint8Array(COLS);
   const active = new Uint16Array(COLS);
   const posOf = new Int16Array(COLS);
+  const rowBuf = new Array(COLS);
+  const lines = new Array(ROWS);
   let activeCount = 0;
-  let timer = 0;
 
   const removeActive = (x) => {
     const idx = posOf[x];
@@ -51,38 +77,33 @@
     posOf[x] = -1;
   };
 
-  const render = () => {
-    const lines = new Array(ROWS);
-    for (let r = 0; r < ROWS; r++) {
-      const floor = (ROWS - 1 - r) * MAX_PER_ROW;
-      let line = "";
-      for (let x = 0; x < COLS; x++) {
-        const delta = level[x] - floor;
-        const idx = delta <= 0 ? 0 : delta >= MAX_PER_ROW ? MAX_PER_ROW : delta;
-        line += CHARS[idx];
+  const reset = () => {
+    level.fill(0);
+    posOf.fill(-1);
+    activeCount = 0;
+    for (let x = 0; x < COLS; x++) {
+      if (cap[x] > 0) {
+        posOf[x] = activeCount;
+        active[activeCount++] = x;
       }
-      lines[r] = line;
     }
-    pre.textContent = lines.join("\n");
   };
 
-  const stop = () => {
-    if (timer) {
-      window.clearInterval(timer);
-      timer = 0;
-    }
+  const fill = () => {
+    level.set(cap);
+    posOf.fill(-1);
+    activeCount = 0;
   };
 
   const stepFlake = () => {
     if (activeCount === 0) return false;
-    let x = active[Math.floor(Math.random() * activeCount)];
+    let x = active[Math.floor(rng() * activeCount)];
 
-    /* Local sandpile relaxation: roll gently to a lower neighbor for a smooth drift. */
-    for (let pass = 0; pass < 2; pass++) {
+    for (let pass = 0; pass < RELAX_PASSES; pass++) {
       const lOk = x > 0 && level[x - 1] < cap[x - 1] && level[x - 1] + 1 < level[x];
       const rOk = x < COLS - 1 && level[x + 1] < cap[x + 1] && level[x + 1] + 1 < level[x];
       if (lOk && rOk) {
-        x += Math.random() < 0.5 ? -1 : 1;
+        x += rng() < 0.5 ? -1 : 1;
       } else if (lOk) {
         x -= 1;
       } else if (rOk) {
@@ -99,43 +120,108 @@
     return activeCount > 0;
   };
 
-  const tick = () => {
-    if (document.hidden) return;
-    let hasMore = true;
-    for (let i = 0; i < FLAKES_PER_TICK; i++) {
+  const step = (flakes = config.FLAKES_PER_TICK) => {
+    let hasMore = activeCount > 0;
+    for (let i = 0; i < flakes && hasMore; i++) {
       hasMore = stepFlake();
-      if (!hasMore) break;
     }
-    render();
-    if (!hasMore) stop();
+    return hasMore;
+  };
+
+  const render = () => {
+    for (let r = 0; r < ROWS; r++) {
+      const floor = (ROWS - 1 - r) * maxPerRow;
+      for (let x = 0; x < COLS; x++) {
+        const delta = level[x] - floor;
+        const idx = delta <= 0 ? 0 : delta >= maxPerRow ? maxPerRow : delta;
+        rowBuf[x] = CHARS[idx];
+      }
+      lines[r] = rowBuf.join("");
+    }
+    return lines.join("\n");
+  };
+
+  reset();
+
+  return {
+    cap,
+    level,
+    reset,
+    fill,
+    stepFlake,
+    step,
+    render,
+    isSettled: () => activeCount === 0,
+  };
+}
+
+/** Mounts the snowdrift simulation onto a <pre> element using rAF pacing. */
+export function mountSnowdrift(pre = document.querySelector(".term__snow pre")) {
+  if (!pre) return null;
+
+  const root = document.documentElement;
+  const reducedMotion = window.matchMedia(MEDIA.REDUCED_MOTION);
+  const sim = createSnowdrift(SNOW_CONFIG);
+  let rafId = 0;
+  let lastTick = 0;
+
+  const stop = () => {
+    if (rafId) {
+      window.cancelAnimationFrame(rafId);
+      rafId = 0;
+    }
+  };
+
+  const paint = () => {
+    pre.textContent = sim.render();
+  };
+
+  const frame = (now) => {
+    rafId = 0;
+    if (now - lastTick >= SNOW_CONFIG.TICK_MS) {
+      lastTick = now;
+      const hasMore = sim.step(SNOW_CONFIG.FLAKES_PER_TICK);
+      paint();
+      if (!hasMore) return;
+    }
+    rafId = window.requestAnimationFrame(frame);
   };
 
   const start = () => {
     stop();
-    if (document.documentElement.dataset.fx === "off") return;
+    if (root.dataset.fx === FX_STATES.OFF) return;
     if (reducedMotion.matches) {
-      level.set(cap);
-      render();
+      sim.fill();
+      paint();
       return;
     }
 
-    level.fill(0);
-    posOf.fill(-1);
-    activeCount = 0;
-    for (let x = 0; x < COLS; x++) {
-      if (cap[x] > 0) {
-        posOf[x] = activeCount;
-        active[activeCount++] = x;
-      }
-    }
-    render();
-    timer = window.setInterval(tick, TICK_MS);
+    sim.reset();
+    paint();
+    lastTick = performance.now();
+    rafId = window.requestAnimationFrame(frame);
   };
 
-  start();
-  window.addEventListener("ghats:fx", (event) => {
-    if (event.detail?.fx === "off") stop();
+  const handleFx = (event) => {
+    if (event.detail?.fx === FX_STATES.OFF) stop();
     else start();
-  });
+  };
+
+  window.addEventListener(EVENTS.FX_CHANGE, handleFx);
   reducedMotion.addEventListener?.("change", start);
-})();
+  start();
+
+  return {
+    start,
+    stop,
+    destroy: () => {
+      stop();
+      window.removeEventListener(EVENTS.FX_CHANGE, handleFx);
+      reducedMotion.removeEventListener?.("change", start);
+    },
+  };
+}
+
+if (typeof document !== "undefined") {
+  mountSnowdrift();
+}

@@ -11,8 +11,8 @@
   <link rel="canonical" href="https://ghats.foo/">
 
   <link rel="icon" href="/favicon.ico?v=2" sizes="any">
-  <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png?v=2">
-  <link rel="apple-touch-icon" href="/apple-touch-icon.png?v=2">
+  <link rel="icon" type="image/png" sizes="32x32" href="/assets/icons/favicon-32.png?v=2">
+  <link rel="apple-touch-icon" href="/assets/icons/apple-touch-icon.png?v=2">
   <link rel="manifest" href="/site.webmanifest">
 
   <meta property="og:type" content="website">
@@ -36,12 +36,13 @@
   <link rel="me" href="https://space.bilibili.com/3546858355951922">
   <link rel="preload" href="/assets/fonts/jetbrains-mono-var.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="/assets/fonts/noto-sans-sc-var.woff2" as="font" type="font/woff2" crossorigin>
-  <script src="/assets/js/theme-init.js"></script>
+  <script src="/assets/js/boot.js"></script>
   <link rel="stylesheet" href="/assets/css/tokens.css">
   <link rel="stylesheet" href="/assets/css/base.css">
+  <link rel="stylesheet" href="/assets/css/components.css">
   <link rel="stylesheet" href="/assets/css/seasonal.css">
-  <script src="/assets/js/theme.js" defer></script>
-  <script src="/assets/js/snow.js" defer></script>
+  <script type="module" src="/assets/js/main.js"></script>
+  <script type="module" src="/assets/js/snow.js"></script>
 </head>
 <body>
   <div class="page">
@@ -90,12 +91,12 @@
     <div class="wrap">
       <header class="top">
         <a class="brand" href="/" aria-label="ghats.foo — 首页">
-          <img class="brand__mark" src="/assets/img/doll-64.png" width="64" height="64" alt="">
+          <img class="brand__mark" src="/assets/img/doll-64.png" width="64" height="64" decoding="async" alt="">
           <span>ghats.foo</span>
         </a>
 
         <div class="top__end">
-          <button class="fx-toggle" type="button" data-fx-toggle aria-pressed="true" aria-label="开关背景与动效" title="开关背景与动效">FX</button>
+          <button class="fx-toggle" type="button" data-fx-toggle aria-pressed="true" aria-label="开关背景与动效" aria-keyshortcuts="f" title="开关背景与动效">FX</button>
           <div class="theme-toggle" role="group" aria-label="主题模式：跟随系统 / 白天 / 黑夜">
             <button class="theme-toggle__option" type="button" data-theme-choice="auto" aria-pressed="false" title="跟随系统">AUTO</button>
             <span class="theme-toggle__sep" aria-hidden="true">/</span>
@@ -136,9 +137,10 @@
               </div>
             </div>
 
-            <figure class="portrait" aria-label="戴圣诞帽的 Greenhats 玩偶，ASCII 字符画">
+            <figure class="portrait">
+              <figcaption class="sr-only">戴圣诞帽的 Greenhats 玩偶，ASCII 字符画</figcaption>
               <div class="portrait__frame">
-            <pre class="portrait__art portrait__art--wide" aria-hidden="true">
+                <pre class="portrait__art portrait__art--wide" aria-hidden="true">
                                          <span class="ink">#</span><span class="hat">++++++++++++++</span><span class="hi">@</span>
                                    <span class="hi">@</span><span class="hat">+++++++++++++++++++++++</span><span class="ink">#</span>
                                 <span class="ink">#</span><span class="hat">+++++++++++++++++++++++++++++</span>
@@ -181,7 +183,7 @@
             ::<span class="ink">%%%%%</span>:......................................::.<span class="hi">@</span>
               .<span class="blush">ooooooo</span>:...............................::<span class="blush">ooo</span><span class="ink">#</span>
                   :<span class="blush">oooooooo</span>:::...................::<span class="blush">ooooo</span>.<span class="hi">@</span></pre>
-            <pre class="portrait__art portrait__art--compact" aria-hidden="true">                                   <span class="hi">@@@</span>
+                <pre class="portrait__art portrait__art--compact" aria-hidden="true">                                   <span class="hi">@@@</span>
                            <span class="ink">#</span><span class="hat">+++++++++++++++</span><span class="hi">@</span>
                        <span class="ink">#</span><span class="hat">++++++++++++++++++++++</span>
                      <span class="hat">+++++++++++++++++++++++++++</span>
@@ -213,7 +215,7 @@
       :<span class="ink">%#%####</span>:...............................<span class="ink">#</span>
          ::<span class="blush">ooo</span>:..........................::<span class="blush">o</span>.
             :<span class="blush">oooooo</span>:::..............::<span class="blush">oooo</span>.</pre>
-            <pre class="portrait__art portrait__art--mini" aria-hidden="true">                      <span class="hat">+++++++</span><span class="ink">#</span>
+                <pre class="portrait__art portrait__art--mini" aria-hidden="true">                      <span class="hat">+++++++</span><span class="ink">#</span>
                  <span class="hat">++++++++++++++++</span>
               <span class="hat">+++++++++++++++++++++</span>
            <span class="hi">@@</span><span class="hat">+++++++++++++++++++++++</span>
@@ -236,16 +238,16 @@
   :<span class="ink">%######%</span>.......................
      <span class="ink">%%%%%</span>:....................:.
         <span class="blush">ooooo</span>::...........::<span class="blush">ooo</span><span class="ink">#</span></pre>
-          </div>
-        </figure>
+              </div>
+            </figure>
 
             <div class="intro-body">
-              <div class="actions">
-                <a class="btn" data-hotkey="1" href="https://blog.greenhats.dev" target="_blank" rel="noopener noreferrer"><span class="btn__brk" aria-hidden="true">[ </span><span class="btn__prompt" aria-hidden="true">&gt;</span><span class="btn__label"> Blog</span><span class="btn__brk" aria-hidden="true"> ]</span><span class="sr-only">（在新窗口打开）</span></a>
-                <a class="btn" data-hotkey="2" href="https://github.com/Green-hats" target="_blank" rel="noopener noreferrer"><span class="btn__brk" aria-hidden="true">[ </span><span class="btn__prompt" aria-hidden="true">&gt;</span><span class="btn__label"> GitHub</span><span class="btn__brk" aria-hidden="true"> ]</span><span class="sr-only">（在新窗口打开）</span></a>
-                <a class="btn" data-hotkey="3" href="https://x.com/GreenhatsDev" target="_blank" rel="noopener noreferrer"><span class="btn__brk" aria-hidden="true">[ </span><span class="btn__prompt" aria-hidden="true">&gt;</span><span class="btn__label"> X</span><span class="btn__brk" aria-hidden="true"> ]</span><span class="sr-only">（在新窗口打开）</span></a>
-                <a class="btn" data-hotkey="4" href="https://space.bilibili.com/3546858355951922" target="_blank" rel="noopener noreferrer"><span class="btn__brk" aria-hidden="true">[ </span><span class="btn__prompt" aria-hidden="true">&gt;</span><span class="btn__label"> Bilibili</span><span class="btn__brk" aria-hidden="true"> ]</span><span class="sr-only">（在新窗口打开）</span></a>
-              </div>
+              <nav class="actions" aria-label="个人主页链接">
+                <a class="btn" data-hotkey="1" aria-keyshortcuts="1" href="https://blog.greenhats.dev" target="_blank" rel="noopener noreferrer"><span class="btn__brk" aria-hidden="true">[ </span><span class="btn__prompt" aria-hidden="true">&gt;</span><span class="btn__label"> Blog</span><span class="btn__brk" aria-hidden="true"> ]</span><span class="sr-only">（在新窗口打开）</span></a>
+                <a class="btn" data-hotkey="2" aria-keyshortcuts="2" href="https://github.com/Green-hats" target="_blank" rel="noopener noreferrer"><span class="btn__brk" aria-hidden="true">[ </span><span class="btn__prompt" aria-hidden="true">&gt;</span><span class="btn__label"> GitHub</span><span class="btn__brk" aria-hidden="true"> ]</span><span class="sr-only">（在新窗口打开）</span></a>
+                <a class="btn" data-hotkey="3" aria-keyshortcuts="3" href="https://x.com/GreenhatsDev" target="_blank" rel="noopener noreferrer"><span class="btn__brk" aria-hidden="true">[ </span><span class="btn__prompt" aria-hidden="true">&gt;</span><span class="btn__label"> X</span><span class="btn__brk" aria-hidden="true"> ]</span><span class="sr-only">（在新窗口打开）</span></a>
+                <a class="btn" data-hotkey="4" aria-keyshortcuts="4" href="https://space.bilibili.com/3546858355951922" target="_blank" rel="noopener noreferrer"><span class="btn__brk" aria-hidden="true">[ </span><span class="btn__prompt" aria-hidden="true">&gt;</span><span class="btn__label"> Bilibili</span><span class="btn__brk" aria-hidden="true"> ]</span><span class="sr-only">（在新窗口打开）</span></a>
+              </nav>
             </div>
           </div>
         </section>

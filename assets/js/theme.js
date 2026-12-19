@@ -1,110 +1,87 @@
-/* Theme (AUTO / DAY / NIGHT), seasonal FX toggle, and quiet terminal
-   keyboard shortcuts (1-4 open links, T cycles theme, F toggles FX). */
-(() => {
-  "use strict";
+/* Theme state controller: AUTO / DAY / NIGHT with OS and cross-tab sync. */
 
-  const THEME_KEY = "ghats-theme";
-  const FX_KEY = "ghats-fx";
-  const THEME_ORDER = ["night", "day", "auto"];
-  const THEME_COLORS = { day: "#f2f4f7", night: "#090a0d" };
+import {
+  DEFAULT_THEME,
+  MEDIA,
+  STORAGE_KEYS,
+  THEME_COLORS,
+  THEME_ORDER,
+  readStorage,
+  writeStorage,
+} from "./config.js";
 
-  const root = document.documentElement;
-  const themeButtons = [...document.querySelectorAll("[data-theme-choice]")];
-  const fxButton = document.querySelector("[data-fx-toggle]");
-  const themeColorMeta = document.querySelector('meta[name="theme-color"]');
-  const lightMedia = window.matchMedia("(prefers-color-scheme: light)");
+export function isValidThemeChoice(value) {
+  return THEME_ORDER.includes(value);
+}
 
-  const readStorage = (key) => {
-    try {
-      return localStorage.getItem(key);
-    } catch {
-      return null;
-    }
-  };
-  const writeStorage = (key, value) => {
-    try {
-      localStorage.setItem(key, value);
-    } catch {
-      /* private mode: preference won't persist across reloads */
-    }
-  };
+export function resolveTheme(choice, prefersLight) {
+  if (choice === "auto") return prefersLight ? "day" : "night";
+  return choice === "day" ? "day" : "night";
+}
 
-  const savedTheme = readStorage(THEME_KEY);
-  let themeChoice = THEME_ORDER.includes(savedTheme) ? savedTheme : "night";
-  let fxState = readStorage(FX_KEY) === "off" ? "off" : "on";
+export function nextThemeChoice(current) {
+  const index = THEME_ORDER.indexOf(current);
+  return THEME_ORDER[(index + 1) % THEME_ORDER.length];
+}
 
-  const applyTheme = () => {
-    const resolved = themeChoice === "auto" ? (lightMedia.matches ? "day" : "night") : themeChoice;
+export function createThemeController({
+  root = document.documentElement,
+  buttons = [...document.querySelectorAll("[data-theme-choice]")],
+  meta = document.querySelector('meta[name="theme-color"]'),
+  media = window.matchMedia(MEDIA.LIGHT_SCHEME),
+  win = window,
+} = {}) {
+  const saved = readStorage(STORAGE_KEYS.THEME);
+  let choice = isValidThemeChoice(saved) ? saved : DEFAULT_THEME;
+
+  const apply = () => {
+    const resolved = resolveTheme(choice, Boolean(media?.matches));
     root.dataset.theme = resolved;
-    if (themeColorMeta) themeColorMeta.content = THEME_COLORS[resolved];
-    for (const btn of themeButtons) {
-      btn.setAttribute("aria-pressed", String(btn.dataset.themeChoice === themeChoice));
+    if (meta) meta.content = THEME_COLORS[resolved];
+    for (const btn of buttons) {
+      btn.setAttribute("aria-pressed", String(btn.dataset.themeChoice === choice));
     }
   };
 
-  const applyFx = (notify = false) => {
-    root.dataset.fx = fxState;
-    if (fxButton) fxButton.setAttribute("aria-pressed", String(fxState === "on"));
-    if (notify) {
-      window.dispatchEvent(new CustomEvent("ghats:fx", { detail: { fx: fxState } }));
-    }
+  const setChoice = (next, { persist = true } = {}) => {
+    if (!isValidThemeChoice(next)) return;
+    choice = next;
+    if (persist) writeStorage(STORAGE_KEYS.THEME, choice);
+    apply();
   };
 
-  const toggleFx = () => {
-    fxState = fxState === "on" ? "off" : "on";
-    writeStorage(FX_KEY, fxState);
-    applyFx(true);
-  };
+  const cycle = () => setChoice(nextThemeChoice(choice));
 
-  applyTheme();
-  applyFx(false);
-  root.classList.remove("no-js");
-
-  for (const btn of themeButtons) {
-    btn.addEventListener("click", () => {
-      themeChoice = btn.dataset.themeChoice;
-      writeStorage(THEME_KEY, themeChoice);
-      applyTheme();
-    });
-  }
-
-  if (fxButton) fxButton.addEventListener("click", toggleFx);
-
-  lightMedia.addEventListener?.("change", () => {
-    if (themeChoice === "auto") applyTheme();
+  const buttonHandlers = buttons.map((btn) => {
+    const handler = () => setChoice(btn.dataset.themeChoice);
+    btn.addEventListener("click", handler);
+    return [btn, handler];
   });
 
-  /* Quiet terminal shortcuts: 1-4 open links, T cycles theme, F toggles FX. */
-  const hotkeys = new Map(
-    [...document.querySelectorAll("[data-hotkey]")].map((el) => [el.dataset.hotkey, el])
-  );
+  const handleMediaChange = () => {
+    if (choice === "auto") apply();
+  };
+  media?.addEventListener?.("change", handleMediaChange);
 
-  document.addEventListener("keydown", (event) => {
-    if (event.defaultPrevented || event.metaKey || event.ctrlKey || event.altKey) return;
-    const target = event.target;
-    const tag = target?.tagName;
-    if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || target?.isContentEditable) return;
+  const handleStorage = (event) => {
+    if (event.key !== STORAGE_KEYS.THEME) return;
+    const synced = isValidThemeChoice(event.newValue) ? event.newValue : DEFAULT_THEME;
+    if (synced !== choice) setChoice(synced, { persist: false });
+  };
+  win.addEventListener("storage", handleStorage);
 
-    const key = event.key.toLowerCase();
-    if (key === "t") {
-      event.preventDefault();
-      themeChoice = THEME_ORDER[(THEME_ORDER.indexOf(themeChoice) + 1) % THEME_ORDER.length];
-      writeStorage(THEME_KEY, themeChoice);
-      applyTheme();
-      return;
-    }
-    if (key === "f") {
-      event.preventDefault();
-      toggleFx();
-      return;
-    }
+  apply();
 
-    const link = hotkeys.get(key);
-    if (link) {
-      event.preventDefault();
-      link.classList.add("is-active");
-      window.setTimeout(() => link.classList.remove("is-active"), 180);
-      window.open(link.href, "_blank", "noopener,noreferrer");
-    }
-  });
-})();
+  return {
+    getChoice: () => choice,
+    setChoice,
+    cycle,
+    destroy: () => {
+      for (const [btn, handler] of buttonHandlers) {
+        btn.removeEventListener("click", handler);
+      }
+      media?.removeEventListener?.("change", handleMediaChange);
+      win.removeEventListener("storage", handleStorage);
+    },
+  };
+}
