@@ -1,0 +1,133 @@
+/* ------------------------------------------------------------------
+   Seasonal Christmas Layer (isolated for easy toggling/swapping)
+   Background ASCII tree + gifts, falling ASCII snow, roof snowdrift,
+   and FX-off solid overrides.
+   ------------------------------------------------------------------ */
+
+.scene {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+  user-select: none;
+}
+
+/* ---------- Giant Background ASCII Christmas Tree ---------- */
+.tree {
+  position: absolute;
+  right: clamp(0.2rem, 1.6vw, 2.2rem);
+  bottom: clamp(2.1rem, 4.6vh, 3.1rem);
+  margin: 0;
+  color: var(--tree-pine);
+  font-family: var(--mono);
+  font-size: clamp(0.7rem, 1.95vh, 1.32rem);
+  font-weight: 600;
+  line-height: 1.15;
+  letter-spacing: 0;
+  white-space: pre;
+  font-variant-ligatures: none;
+}
+.tree i { font-style: normal; }
+.tree .t-star { color: var(--tree-star); text-shadow: var(--tree-star-glow); }
+.tree .t-trunk { color: var(--tree-trunk); }
+.tree .t-g, .tree .g-g { color: var(--orn-g); }
+.tree .t-r, .tree .g-r { color: var(--orn-r); }
+.tree .t-y, .tree .g-y { color: var(--orn-y); }
+.tree .t-c, .tree .g-c { color: var(--orn-c); }
+.tree .t-g, .tree .t-r { animation: twinkle 3.6s ease-in-out infinite; }
+.tree .t-y, .tree .t-c { animation: twinkle 3.6s ease-in-out -1.8s infinite; }
+@keyframes twinkle { 0%, 100% { opacity: 1; } 50% { opacity: 0.42; } }
+
+/* ---------- Falling ASCII Snowflakes ---------- */
+.snow { position: absolute; inset: 0; }
+.snow i {
+  position: absolute;
+  top: -2rem;
+  color: var(--snow);
+  font-family: var(--mono);
+  font-style: normal;
+  font-size: 0.85rem;
+  line-height: 1;
+  will-change: transform;
+  animation: snow-fall 13s linear infinite;
+}
+.snow i:nth-child(2n) { animation-name: snow-fall-alt; font-size: 0.72rem; opacity: 0.72; }
+.snow i:nth-child(3n) { font-size: 0.98rem; opacity: 0.88; }
+.snow i:nth-child(5n) { font-size: 0.64rem; opacity: 0.55; }
+.snow i:nth-child(1)  { left: 3%;  animation-duration: 14s; animation-delay: -2s; }
+.snow i:nth-child(2)  { left: 7%;  animation-duration: 11s; animation-delay: -7s; }
+.snow i:nth-child(3)  { left: 11%; animation-duration: 16s; animation-delay: -4s; }
+.snow i:nth-child(4)  { left: 15%; animation-duration: 12s; animation-delay: -10s; }
+.snow i:nth-child(5)  { left: 19%; animation-duration: 15s; animation-delay: -1s; }
+.snow i:nth-child(6)  { left: 24%; animation-duration: 10s; animation-delay: -6s; }
+.snow i:nth-child(7)  { left: 28%; animation-duration: 17s; animation-delay: -12s; }
+.snow i:nth-child(8)  { left: 33%; animation-duration: 13s; animation-delay: -3s; }
+.snow i:nth-child(9)  { left: 38%; animation-duration: 11s; animation-delay: -8s; }
+.snow i:nth-child(10) { left: 42%; animation-duration: 15s; animation-delay: -5s; }
+.snow i:nth-child(11) { left: 47%; animation-duration: 12s; animation-delay: -11s; }
+.snow i:nth-child(12) { left: 52%; animation-duration: 16s; animation-delay: -2s; }
+.snow i:nth-child(13) { left: 56%; animation-duration: 10s; animation-delay: -7s; }
+.snow i:nth-child(14) { left: 61%; animation-duration: 14s; animation-delay: -9s; }
+.snow i:nth-child(15) { left: 66%; animation-duration: 12s; animation-delay: -1s; }
+.snow i:nth-child(16) { left: 70%; animation-duration: 17s; animation-delay: -13s; }
+.snow i:nth-child(17) { left: 75%; animation-duration: 11s; animation-delay: -4s; }
+.snow i:nth-child(18) { left: 79%; animation-duration: 15s; animation-delay: -10s; }
+.snow i:nth-child(19) { left: 83%; animation-duration: 13s; animation-delay: -6s; }
+.snow i:nth-child(20) { left: 87%; animation-duration: 10s; animation-delay: -3s; }
+.snow i:nth-child(21) { left: 90%; animation-duration: 16s; animation-delay: -11s; }
+.snow i:nth-child(22) { left: 93%; animation-duration: 12s; animation-delay: -5s; }
+.snow i:nth-child(23) { left: 96%; animation-duration: 14s; animation-delay: -8s; }
+.snow i:nth-child(24) { left: 98%; animation-duration: 11s; animation-delay: -2s; }
+
+@keyframes snow-fall {
+  0%   { transform: translate3d(0, 0, 0); }
+  50%  { transform: translate3d(16px, 54vh, 0); }
+  100% { transform: translate3d(-10px, 108vh, 0); }
+}
+@keyframes snow-fall-alt {
+  0%   { transform: translate3d(0, 0, 0); }
+  50%  { transform: translate3d(-14px, 54vh, 0); }
+  100% { transform: translate3d(12px, 108vh, 0); }
+}
+
+/* ---------- Terminal Roof Cellular Snowdrift ---------- */
+.term__snow {
+  position: absolute;
+  left: 0.75rem;
+  right: 0.75rem;
+  bottom: 100%;
+  container-type: inline-size;
+  overflow: hidden;
+  pointer-events: none;
+  user-select: none;
+  z-index: 2;
+}
+.term__snow pre {
+  margin: 0;
+  color: var(--snow-pile);
+  font-family: var(--mono);
+  font-size: calc(100cqw / 91.5);
+  font-weight: 500;
+  line-height: 1;
+  letter-spacing: 0;
+  white-space: pre;
+  font-variant-ligatures: none;
+}
+
+/* ---------- FX Toggle Off State ---------- */
+:root[data-fx="off"] .scene,
+:root[data-fx="off"] .term__snow { display: none; }
+:root[data-fx="off"] .term { background: var(--surface-solid); }
+:root[data-fx="off"] .term__bar { background: var(--surface-bar-solid); }
+:root[data-fx="off"] .ascii pre { animation: none; }
+
+@media (max-width: 820px) {
+  .tree { font-size: clamp(0.46rem, 1.3vh, 0.72rem); right: 0.35rem; bottom: 2.3rem; opacity: 0.85; }
+  .term__snow { left: 0.65rem; right: 0.65rem; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .snow { display: none; }
+  .tree i { animation: none; }
+}

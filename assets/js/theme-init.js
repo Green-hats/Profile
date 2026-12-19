@@ -1,19 +1,21 @@
-/* Runs before the stylesheet: restore an explicitly chosen theme so the
-   deferred theme.js can never cause a flash back to the system theme. */
+/* Runs synchronously before stylesheets: restore saved theme and FX
+   preferences so deferred scripts never cause a first-paint flash. */
 (() => {
   try {
-    const saved = localStorage.getItem("ghats-theme");
-    if (saved === "day" || saved === "night") {
-      document.documentElement.dataset.theme = saved;
-    } else if (saved === "auto") {
+    const root = document.documentElement;
+    const savedTheme = localStorage.getItem("ghats-theme");
+    if (savedTheme === "day" || savedTheme === "night") {
+      root.dataset.theme = savedTheme;
+    } else if (savedTheme === "auto") {
       const light = window.matchMedia("(prefers-color-scheme: light)").matches;
-      document.documentElement.dataset.theme = light ? "day" : "night";
+      root.dataset.theme = light ? "day" : "night";
     }
+
     const savedFx = localStorage.getItem("ghats-fx");
     if (savedFx === "off" || savedFx === "on") {
-      document.documentElement.dataset.fx = savedFx;
+      root.dataset.fx = savedFx;
     }
   } catch {
-    /* storage blocked: theme.js and prefers-color-scheme still handle it */
+    /* storage blocked: default night + fx-on still apply */
   }
 })();

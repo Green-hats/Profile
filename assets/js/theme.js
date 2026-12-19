@@ -1,94 +1,101 @@
-/* Day / night switch. The page only knows two colours; this swaps them.
-   With no saved choice it starts in NIGHT; AUTO follows the system
-   setting; DAY / NIGHT pin one mode. With no JS the stylesheet's
-   base palette is night too. */
+/* Theme (AUTO / DAY / NIGHT), seasonal FX toggle, and quiet terminal
+   keyboard shortcuts (1-4 open links, T cycles theme, F toggles FX). */
 (() => {
   "use strict";
 
-  const root = document.documentElement;
-  const options = [...document.querySelectorAll("[data-theme-choice]")];
-  const fxButton = document.querySelector("[data-fx-toggle]");
-  const meta = document.querySelector('meta[name="theme-color"]');
-  const KEY = "ghats-theme";
+  const THEME_KEY = "ghats-theme";
   const FX_KEY = "ghats-fx";
-  const query = window.matchMedia("(prefers-color-scheme: light)");
+  const THEME_ORDER = ["night", "day", "auto"];
+  const THEME_COLORS = { day: "#f2f4f7", night: "#090a0d" };
 
-  const read = (key) => {
+  const root = document.documentElement;
+  const themeButtons = [...document.querySelectorAll("[data-theme-choice]")];
+  const fxButton = document.querySelector("[data-fx-toggle]");
+  const themeColorMeta = document.querySelector('meta[name="theme-color"]');
+  const lightMedia = window.matchMedia("(prefers-color-scheme: light)");
+
+  const readStorage = (key) => {
     try {
       return localStorage.getItem(key);
     } catch {
       return null;
     }
   };
-  const write = (key, value) => {
+  const writeStorage = (key, value) => {
     try {
       localStorage.setItem(key, value);
     } catch {
-      /* private mode: the choice just won't survive a reload */
+      /* private mode: preference won't persist across reloads */
     }
   };
 
-  const saved = read(KEY);
-  let choice = saved === "auto" || saved === "day" || saved === "night" ? saved : "night";
-  let fx = read(FX_KEY) === "off" ? "off" : "on";
+  const savedTheme = readStorage(THEME_KEY);
+  let themeChoice = THEME_ORDER.includes(savedTheme) ? savedTheme : "night";
+  let fxState = readStorage(FX_KEY) === "off" ? "off" : "on";
 
-  const sync = () => {
-    const theme = choice === "auto" ? (query.matches ? "day" : "night") : choice;
-    root.dataset.theme = theme;
-    if (meta) meta.content = theme === "day" ? "#f2f4f7" : "#090a0d";
-    for (const option of options) {
-      option.setAttribute("aria-pressed", String(option.dataset.themeChoice === choice));
+  const applyTheme = () => {
+    const resolved = themeChoice === "auto" ? (lightMedia.matches ? "day" : "night") : themeChoice;
+    root.dataset.theme = resolved;
+    if (themeColorMeta) themeColorMeta.content = THEME_COLORS[resolved];
+    for (const btn of themeButtons) {
+      btn.setAttribute("aria-pressed", String(btn.dataset.themeChoice === themeChoice));
     }
   };
 
-  const syncFx = (notify = false) => {
-    root.dataset.fx = fx;
-    if (fxButton) fxButton.setAttribute("aria-pressed", String(fx === "on"));
-    if (notify) window.dispatchEvent(new CustomEvent("ghats:fx", { detail: { fx } }));
+  const applyFx = (notify = false) => {
+    root.dataset.fx = fxState;
+    if (fxButton) fxButton.setAttribute("aria-pressed", String(fxState === "on"));
+    if (notify) {
+      window.dispatchEvent(new CustomEvent("ghats:fx", { detail: { fx: fxState } }));
+    }
   };
 
-  sync();
-  syncFx(false);
+  const toggleFx = () => {
+    fxState = fxState === "on" ? "off" : "on";
+    writeStorage(FX_KEY, fxState);
+    applyFx(true);
+  };
+
+  applyTheme();
+  applyFx(false);
   root.classList.remove("no-js");
 
-  for (const option of options) {
-    option.addEventListener("click", () => {
-      choice = option.dataset.themeChoice;
-      write(KEY, choice);
-      sync();
+  for (const btn of themeButtons) {
+    btn.addEventListener("click", () => {
+      themeChoice = btn.dataset.themeChoice;
+      writeStorage(THEME_KEY, themeChoice);
+      applyTheme();
     });
   }
 
-  if (fxButton) {
-    fxButton.addEventListener("click", () => {
-      fx = fx === "on" ? "off" : "on";
-      write(FX_KEY, fx);
-      syncFx(true);
-    });
-  }
+  if (fxButton) fxButton.addEventListener("click", toggleFx);
 
-  const onSystemChange = () => {
-    if (choice === "auto") sync();
-  };
-  if (query.addEventListener) query.addEventListener("change", onSystemChange);
+  lightMedia.addEventListener?.("change", () => {
+    if (themeChoice === "auto") applyTheme();
+  });
 
-  /* Quiet terminal shortcuts: 1-4 open action links, T cycles theme. */
-  const ORDER = ["night", "day", "auto"];
+  /* Quiet terminal shortcuts: 1-4 open links, T cycles theme, F toggles FX. */
   const hotkeys = new Map(
     [...document.querySelectorAll("[data-hotkey]")].map((el) => [el.dataset.hotkey, el])
   );
 
   document.addEventListener("keydown", (event) => {
     if (event.defaultPrevented || event.metaKey || event.ctrlKey || event.altKey) return;
-    const tag = event.target && event.target.tagName;
-    if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || event.target?.isContentEditable) return;
+    const target = event.target;
+    const tag = target?.tagName;
+    if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || target?.isContentEditable) return;
 
     const key = event.key.toLowerCase();
     if (key === "t") {
       event.preventDefault();
-      choice = ORDER[(ORDER.indexOf(choice) + 1) % ORDER.length];
-      write(KEY, choice);
-      sync();
+      themeChoice = THEME_ORDER[(THEME_ORDER.indexOf(themeChoice) + 1) % THEME_ORDER.length];
+      writeStorage(THEME_KEY, themeChoice);
+      applyTheme();
+      return;
+    }
+    if (key === "f") {
+      event.preventDefault();
+      toggleFx();
       return;
     }
 
@@ -96,7 +103,7 @@
     if (link) {
       event.preventDefault();
       link.classList.add("is-active");
-      setTimeout(() => link.classList.remove("is-active"), 180);
+      window.setTimeout(() => link.classList.remove("is-active"), 180);
       window.open(link.href, "_blank", "noopener,noreferrer");
     }
   });
