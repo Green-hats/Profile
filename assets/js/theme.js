@@ -1,6 +1,7 @@
 /* Day / night switch. The page only knows two colours; this swaps them.
-   AUTO follows the system setting; DAY / NIGHT pin one mode. No JS?
-   `prefers-color-scheme` in the stylesheet still picks the mode. */
+   With no saved choice it starts in NIGHT; AUTO follows the system
+   setting; DAY / NIGHT pin one mode. With no JS the stylesheet's
+   base palette is night too. */
 (() => {
   "use strict";
 
@@ -26,7 +27,7 @@
   };
 
   const saved = read();
-  let choice = saved === "day" || saved === "night" ? saved : "auto";
+  let choice = saved === "auto" || saved === "day" || saved === "night" ? saved : "night";
 
   const sync = () => {
     const theme = choice === "auto" ? (query.matches ? "day" : "night") : choice;
