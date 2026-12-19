@@ -265,18 +265,17 @@ html.no-js .theme-toggle { display: none; }
 .actions {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 1px;
+  gap: 0.6rem;
   width: 100%;
-  border: 1px solid var(--border);
-  background: var(--border);
 }
 .btn {
-  display: flex;
+  display: inline-flex;
   align-items: center;
-  gap: 0.45em;
+  justify-content: center;
+  gap: 0.42em;
   min-height: 2.6rem;
-  padding: 0.56rem 0.78rem 0.54rem;
-  border: 0;
+  padding: 0.56rem 0.72rem 0.54rem;
+  border: 1px solid var(--border);
   border-radius: 0;
   background: var(--surface);
   color: var(--fg);
@@ -285,20 +284,18 @@ html.no-js .theme-toggle { display: none; }
   font-weight: 600;
   line-height: 1.2;
   letter-spacing: 0.015em;
-  transition: background-color 0.06s steps(2), color 0.06s steps(2);
+  transition: background-color 0.06s steps(2), color 0.06s steps(2), border-color 0.06s steps(2);
 }
-.btn:focus-visible { outline: 2px solid var(--hat); outline-offset: -2px; }
+.btn:focus-visible { outline: 2px solid var(--hat); outline-offset: 2px; }
 .btn__prompt { color: var(--hat); font-weight: 700; }
-.btn__arrow { margin-left: auto; color: var(--fg-muted); font-weight: 400; }
 .btn:hover,
 .btn.is-active {
   background: var(--fg);
+  border-color: var(--fg);
   color: var(--bg);
 }
 .btn:hover .btn__prompt,
-.btn:hover .btn__arrow,
-.btn.is-active .btn__prompt,
-.btn.is-active .btn__arrow {
+.btn.is-active .btn__prompt {
   color: var(--bg);
 }
 
@@ -375,7 +372,7 @@ html.no-js .theme-toggle { display: none; }
   .portrait { width: clamp(9.5rem, 52vw, 14.2rem); }
   .portrait__art--wide { display: none; }
   .portrait__art--compact { display: block; }
-  .actions { gap: 1px; }
+  .actions { gap: 0.5rem; }
   .btn { min-height: 2.35rem; padding: 0.48rem 0.65rem 0.46rem; font-size: 0.68rem; }
   .foot { min-height: 2.6rem; font-size: 0.64rem; letter-spacing: 0.05em; }
 }
@@ -396,7 +393,7 @@ html.no-js .theme-toggle { display: none; }
   .portrait { width: clamp(8rem, 45vw, 10.5rem); }
   .portrait__art--compact { display: none; }
   .portrait__art--mini { display: block; }
-  .actions { gap: 1px; }
+  .actions { gap: 0.36rem; }
   .btn { min-height: 2.05rem; font-size: 0.6rem; padding-inline: 0.45rem; }
   .foot { font-size: 0.56rem; }
 }
