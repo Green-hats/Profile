@@ -178,6 +178,17 @@
   }
   .btn__brk { color: var(--border); font-weight: 400; }
   .btn__prompt { color: var(--hat); font-weight: 800; }
+  .btn__prompt.nf {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 1.12em;
+    font-size: 0.94em;
+    font-weight: 400;
+    line-height: 1;
+    vertical-align: -0.06em;
+    text-decoration: none;
+  }
   .btn__label { color: var(--fg); text-decoration-color: var(--fg-muted); }
 
   .btn:is(:hover, .is-active) {
@@ -314,7 +325,7 @@
     animation: term-enter 0.14s ease-out both;
   }
   .term__block--now .term__body {
-    padding: clamp(0.6rem, 1.8vh, 1.25rem) clamp(0.4rem, 1.5vw, 1.2rem);
+    padding: clamp(0.6rem, 1.8vh, 1.25rem) clamp(0.4rem, 1.5vw, 1.2rem) clamp(1.25rem, 3vh, 2rem);
     row-gap: clamp(1.25rem, 3vh, 2.1rem);
   }
   .term__block--now .ascii {
