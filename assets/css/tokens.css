@@ -22,6 +22,14 @@
   font-display: swap;
 }
 
+@font-face {
+  font-family: "NerdIcons";
+  src: url("../fonts/nerd-icons.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+}
+
 @layer tokens {
   :root,
   :root[data-theme="night"] {
@@ -66,7 +74,7 @@
     --art-weight: 600;
 
     /* Layout, stacks, radii & motion */
-    --mono: "JetBrains Mono", "Noto Sans SC", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+    --mono: "JetBrains Mono", "NerdIcons", "Noto Sans SC", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
     --sans: "Noto Sans SC", -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
     --gutter: clamp(1rem, 4vw, 3rem);
     --radius-sm: 4px;

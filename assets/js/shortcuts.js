@@ -1,5 +1,6 @@
 /* Quiet terminal keyboard shortcuts:
-   1-4 open links, T cycles theme, F toggles FX. */
+   1-4 open links, T cycles theme, F toggles FX,
+   / or : focuses command input, Enter respawns if exited. */
 
 const EDITABLE_TAGS = new Set(["INPUT", "TEXTAREA", "SELECT"]);
 const ACTIVE_FLASH_MS = 180;
@@ -12,6 +13,10 @@ export function isEditableTarget(target) {
 export function initShortcuts({
   onCycleTheme,
   onToggleFx,
+  onFocusCommand,
+  onRespawn,
+  isExited,
+  onNavigateProject,
   links = [...document.querySelectorAll("[data-hotkey]")],
   doc = document,
   win = window,
@@ -46,6 +51,33 @@ export function initShortcuts({
       isEditableTarget(event.target)
     ) {
       return;
+    }
+
+    if (event.key === "Enter" && isExited?.()) {
+      event.preventDefault();
+      onRespawn?.();
+      return;
+    }
+
+    if (event.key === "/" || event.key === ":") {
+      if (onFocusCommand?.()) {
+        event.preventDefault();
+      }
+      return;
+    }
+
+    if (event.key === "ArrowDown" || event.key === "j") {
+      if (onNavigateProject?.(1)) {
+        event.preventDefault();
+        return;
+      }
+    }
+
+    if (event.key === "ArrowUp" || event.key === "k") {
+      if (onNavigateProject?.(-1)) {
+        event.preventDefault();
+        return;
+      }
     }
 
     const key = event.key.toLowerCase();

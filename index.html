@@ -110,18 +110,43 @@
       <main class="stage" id="main">
         <h1 class="sr-only">Greenhats — 正在学习 Agent、Go 后端和 Android 开发，大量 vibecoding 中</h1>
 
-        <section class="term" aria-label="Greenhats 终端名片">
+        <section class="term is-focused" data-term-window data-route="home" aria-label="Greenhats 交互终端">
           <div class="term__snow" aria-hidden="true">
             <pre>              ····░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░····                                             ····░░░░░░░░░░░░░░░░····
     ··░░▒▒▓▓██████████████████████████████████████████████████████▓▓▒▒░░░░░░░░▒▒▒▒▓▓▓▓██████████████████████████████████████████████▓▓▒▒░░··            </pre>
           </div>
-          <div class="term__bar" aria-hidden="true">
-            <span class="term__lights"><i></i><i></i><i></i></span>
-            <span class="term__title">~/now</span>
-            <span class="term__spacer"></span>
+          <div class="term__bar">
+            <span class="term__lights">
+              <button class="term__light" type="button" data-term-action="close" aria-label="关闭终端窗口" title="关闭窗口 (quit)"></button>
+              <button class="term__light" type="button" data-term-action="shake" aria-label="抖动卡片" title="抖动卡片 (shake)"></button>
+              <button class="term__light" type="button" data-term-action="center" aria-label="窗口居中" title="重置窗口位置"></button>
+            </span>
+            <span class="term__title" data-term-title>~</span>
+            <span class="term__spacer" aria-hidden="true"></span>
           </div>
 
-          <div class="term__body">
+          <div class="term__screen" data-term-screen>
+            <div class="term__history" data-term-history>
+              <div class="term__comment">
+                <div class="term__comment-line"><span class="term__hash">#</span> ~/.zshrc — ghats.foo</div>
+                <div class="term__comment-line"><span class="term__hash">#</span> <span class="term__kw">cd card</span>     个人名片</div>
+                <div class="term__comment-line"><span class="term__hash">#</span> <span class="term__kw">cd projects</span> 项目列表</div>
+                <div class="term__comment-line"><span class="term__hash">#</span> <span class="term__kw">new</span> 新开窗口 · <span class="term__kw">quit</span> 退出 · <span class="term__kw">help</span> 全部命令 · <span class="term__kw">Tab</span> 补全</div>
+              </div>
+            </div>
+            <form class="term__prompt" data-term-form autocomplete="off">
+              <label class="term__cwd" for="term-input-1" data-term-cwd>~</label>
+              <span class="term__dollar" aria-hidden="true">$</span>
+              <span class="term__line">
+                <span class="term__mirror" aria-hidden="true"><span class="term__typed" data-term-typed></span><span class="term__caret"></span><span class="term__ghost" data-term-ghost>cd card</span></span>
+                <input class="term__input" id="term-input-1" data-term-input type="text" spellcheck="false" autocapitalize="off" autocorrect="off" autocomplete="off" aria-label="终端命令输入">
+              </span>
+            </form>
+          </div>
+        </section>
+
+        <template data-card-template>
+          <div class="term__body term__body--now">
             <div class="intro-head">
               <div class="ascii" aria-hidden="true">
                 <pre class="ascii__wide"> ██████╗ ██████╗ ███████╗███████╗███╗   ██╗██╗  ██╗ █████╗ ████████╗███████╗
@@ -133,7 +158,7 @@
               </div>
               <div class="tagline">
                 <p class="tagline__line"><span class="tagline__prompt" aria-hidden="true">$</span>正在学习 <span class="tagline__accent">Agent</span>、<span class="tagline__accent nowrap">Go 后端</span>和 <span class="tagline__accent nowrap">Android 开发</span></p>
-                <p class="tagline__line"><span class="tagline__prompt" aria-hidden="true">$</span>大量 vibecoding 中<span class="tagline__cursor" aria-hidden="true"></span></p>
+                <p class="tagline__line"><span class="tagline__prompt" aria-hidden="true">$</span>大量 vibecoding 中</p>
               </div>
             </div>
 
@@ -250,7 +275,15 @@
               </nav>
             </div>
           </div>
-        </section>
+        </template>
+
+        <div class="term-exited" data-term-exited hidden>
+          <p class="term-exited__line">[进程已退出]</p>
+          <p class="term-exited__sub">按 Enter 键重新打开终端会话</p>
+          <button class="btn term-exited__btn" type="button" data-term-respawn>
+            <span class="btn__brk" aria-hidden="true">[ </span><span class="btn__prompt" aria-hidden="true">&gt;</span><span class="btn__label"> 重新打开终端</span><span class="btn__brk" aria-hidden="true"> ]</span>
+          </button>
+        </div>
       </main>
 
       <footer class="foot">

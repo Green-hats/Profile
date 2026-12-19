@@ -223,5 +223,30 @@ export function mountSnowdrift(pre = document.querySelector(".term__snow pre")) 
 }
 
 if (typeof document !== "undefined") {
-  mountSnowdrift();
+  const instances = new WeakMap();
+
+  const attach = (pre) => {
+    if (!pre || instances.has(pre)) return;
+    const ctrl = mountSnowdrift(pre);
+    if (ctrl) instances.set(pre, ctrl);
+  };
+
+  const detach = (pre) => {
+    const ctrl = pre && instances.get(pre);
+    if (!ctrl) return;
+    ctrl.destroy();
+    instances.delete(pre);
+  };
+
+  attach(document.querySelector(".term__snow pre"));
+
+  window.addEventListener(EVENTS.TERM_OPEN, (event) => {
+    const term = event.detail?.element;
+    attach(term?.querySelector?.(".term__snow pre"));
+  });
+
+  window.addEventListener(EVENTS.TERM_CLOSE, (event) => {
+    const term = event.detail?.element;
+    detach(term?.querySelector?.(".term__snow pre"));
+  });
 }

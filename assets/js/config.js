@@ -20,6 +20,8 @@ export const FX_STATES = Object.freeze({
 
 export const EVENTS = Object.freeze({
   FX_CHANGE: "ghats:fx",
+  TERM_OPEN: "ghats:term-open",
+  TERM_CLOSE: "ghats:term-close",
 });
 
 export const MEDIA = Object.freeze({
