@@ -1,27 +1,32 @@
-/* Ghostty top-down multi-window TTY manager.
-   Coordinates window lifecycle, focus stacking, routing, dragging, and command execution. */
+/* Ghostty multi-window lifecycle, focus stacking, cascade placement, and respawn manager. */
 
 import { EVENTS, MEDIA } from "../core/config.js";
-import { openExternalUrl } from "../core/dom.js";
-import { PROJECTS } from "../data/projects.js";
-import { dispatchCommand } from "./commands.js";
-import { attachWindowDrag } from "./drag.js";
-import { createHistory } from "./history.js";
-import { attachPromptController } from "./prompt.js";
-import { getPromptHint, ROUTE_LABELS, ROUTES } from "./shell.js";
-import {
-  buildCardBlock,
-  buildCommandEcho,
-  buildHomeComment,
-  buildOutputBlock,
-  buildProjectsBlock,
-} from "./views.js";
+import { clampWindowPosition } from "./drag.js";
+import { ROUTES } from "./routes.js";
+import { createTerminalWindow } from "./window.js";
 
-const MAX_WINDOWS = 3;
-const MAX_HISTORY_ENTRIES = 40;
+export const MAX_WINDOWS = 3;
 const CASCADE_X = 34;
 const CASCADE_Y = 26;
-const SHAKE_MS = 460;
+const CASCADE_COLLISION_PX = 8;
+
+/** Pick the first unoccupied cascade slot so closing & reopening windows never stacks identically. */
+export function findCascadePosition(existingPositions, maxWindows = MAX_WINDOWS) {
+  for (let slot = 0; slot < maxWindows; slot++) {
+    const candidateX = slot * CASCADE_X;
+    const candidateY = slot * CASCADE_Y;
+    const occupied = existingPositions.some(
+      (pos) =>
+        Math.abs(pos.x - candidateX) < CASCADE_COLLISION_PX &&
+        Math.abs(pos.y - candidateY) < CASCADE_COLLISION_PX,
+    );
+    if (!occupied) {
+      return { x: candidateX, y: candidateY };
+    }
+  }
+  const fallback = existingPositions.length % maxWindows;
+  return { x: fallback * CASCADE_X, y: fallback * CASCADE_Y };
+}
 
 export function createWindowManager({
   stage = document.querySelector(".stage"),
@@ -44,7 +49,7 @@ export function createWindowManager({
     };
   }
 
-  // Snapshot pristine markup before attaching listeners so `new` / respawn clone cleanly.
+  // Snapshot pristine markup before mounting listeners so `new` / respawn clone cleanly.
   const templateEl = initialTerm.cloneNode(true);
   const mobileMq = win.matchMedia(MEDIA.MOBILE);
   const windows = new Map();
@@ -52,18 +57,7 @@ export function createWindowManager({
   let topZ = 10;
   let activeId = null;
 
-  const isMobile = () => mobileMq.matches;
-
-  const setWindowTransform = (state, x, y) => {
-    state.x = x;
-    state.y = y;
-    state.el.style.setProperty("--win-x", `${Math.round(x)}px`);
-    state.el.style.setProperty("--win-y", `${Math.round(y)}px`);
-  };
-
-  const scrollToPrompt = (state) => {
-    state.screenEl.scrollTop = state.screenEl.scrollHeight;
-  };
+  const isMobile = () => Boolean(mobileMq?.matches);
 
   const syncStageState = () => {
     const count = windows.size;
@@ -71,128 +65,30 @@ export function createWindowManager({
     if (exitedEl) exitedEl.hidden = count > 0;
   };
 
-  const focusWindow = (state, { focusInput = false } = {}) => {
-    if (!state || !windows.has(state.id)) return;
-    activeId = state.id;
+  const focusWindow = (termWin, { focusInput = false } = {}) => {
+    if (!termWin || !windows.has(termWin.id)) return;
+    activeId = termWin.id;
     topZ += 1;
-    state.z = topZ;
-    state.el.style.setProperty("--win-z", String(topZ));
+    termWin.setZ(topZ);
     for (const item of windows.values()) {
-      item.el.classList.toggle("is-focused", item.id === state.id);
+      item.setFocused(item.id === termWin.id);
     }
     if (focusInput && !isMobile()) {
-      state.inputEl.focus({ preventScroll: true });
+      termWin.focusInput();
     }
   };
 
-  const appendEntry = (state, node) => {
-    if (!node) return;
-    state.historyEl.append(node);
-    while (state.historyEl.childElementCount > MAX_HISTORY_ENTRIES) {
-      state.historyEl.firstElementChild?.remove();
-    }
-    scrollToPrompt(state);
-  };
-
-  const appendLines = (state, lines, options) => {
-    appendEntry(state, buildOutputBlock(lines, options, doc));
-  };
-
-  const setRouteMeta = (state, route) => {
-    state.route = route;
-    state.el.dataset.route = route;
-    const label = ROUTE_LABELS[route] || ROUTE_LABELS[ROUTES.HOME];
-    state.titleEl.textContent = label;
-    state.cwdEl.textContent = label;
-    state.prompt?.syncDisplay();
-  };
-
-  const renderRouteOutput = (state, route) => {
-    if (route === ROUTES.CARD) {
-      appendEntry(state, buildCardBlock(cardTemplate, doc));
-      appendLines(
-        state,
-        [getPromptHint({ currentRoute: ROUTES.CARD, windowCount: windows.size })],
-        { isHint: true },
-      );
-      return;
-    }
-
-    if (route === ROUTES.PROJECTS) {
-      appendEntry(state, buildProjectsBlock(PROJECTS, doc));
-      appendLines(
-        state,
-        [getPromptHint({ currentRoute: ROUTES.PROJECTS, windowCount: windows.size })],
-        { isHint: true },
-      );
-      return;
-    }
-
-    if (route === ROUTES.HOME) {
-      appendEntry(state, buildHomeComment(doc));
-    }
-  };
-
-  const clearScreen = (state) => {
-    state.historyEl.replaceChildren();
-    scrollToPrompt(state);
-  };
-
-  const navigateWindow = (state, route, cwdLabel, cmdText) => {
-    clearScreen(state);
-    appendEntry(state, buildCommandEcho(cwdLabel, cmdText, doc));
-    setRouteMeta(state, route);
-    renderRouteOutput(state, route);
-    state.screenEl.scrollTop = 0;
-  };
-
-  const triggerShake = (state, { source = "command", direction = 0, animate = true } = {}) => {
-    if (animate) {
-      state.el.classList.remove("is-shaking");
-      void state.el.offsetWidth;
-      state.el.classList.add("is-shaking");
-      if (state.shakeTimer) win.clearTimeout(state.shakeTimer);
-      state.shakeTimer = win.setTimeout(() => {
-        state.el.classList.remove("is-shaking");
-        state.shakeTimer = 0;
-      }, SHAKE_MS);
-    }
-
-    const detail = {
-      element: state.el,
-      source,
-      direction,
-      intensity: 1,
-      handled: false,
-      fxOff: false,
-      shed: 0,
-    };
-    win.dispatchEvent(new CustomEvent(EVENTS.TERM_SHAKE, { detail }));
-
-    if (source === "drag") return;
-
-    const message = detail.fxOff
-      ? "# snowd → shake（FX 已关闭）"
-      : detail.shed > 0
-        ? "# snowd → 已抖落积雪，重新降雪中"
-        : detail.handled
-          ? "# snowd → 顶边暂无积雪"
-          : "# snowd → shake";
-    appendLines(state, [message], { isHint: true });
-  };
-
-  const closeWindow = (state) => {
-    if (!windows.has(state.id)) return;
-    if (state.shakeTimer) win.clearTimeout(state.shakeTimer);
-    state.ac.abort();
-    windows.delete(state.id);
-    win.dispatchEvent(new CustomEvent(EVENTS.TERM_CLOSE, { detail: { element: state.el } }));
-    state.el.remove();
+  const closeWindow = (termWin) => {
+    if (!termWin || !windows.has(termWin.id)) return;
+    termWin.destroy();
+    windows.delete(termWin.id);
+    win.dispatchEvent(new CustomEvent(EVENTS.TERM_CLOSE, { detail: { element: termWin.el } }));
+    termWin.el.remove();
 
     if (windows.size > 0) {
       let top = null;
       for (const item of windows.values()) {
-        if (!top || item.z > top.z) top = item;
+        if (!top || item.getZ() > top.getZ()) top = item;
       }
       if (top) focusWindow(top, { focusInput: true });
     } else {
@@ -201,150 +97,49 @@ export function createWindowManager({
     syncStageState();
   };
 
-  const executeCommand = (state, rawCommand) => {
-    dispatchCommand(rawCommand, {
-      currentRoute: state.route,
-      projects: PROJECTS,
-      maxWindows: MAX_WINDOWS,
-      windowCount: windows.size,
-      isMobile: isMobile(),
-      theme,
-      fx,
-      onRecordHistory: (cmd) => state.history.push(cmd),
-      onEcho: (cwd, cmd) => appendEntry(state, buildCommandEcho(cwd, cmd, doc)),
-      onClear: () => clearScreen(state),
-      onNavigate: (route, cwd, cmd) => navigateWindow(state, route, cwd, cmd),
-      onSpawn: (route) => {
-        const created = spawnWindow({ route, cascade: true });
-        if (!created) return false;
-        focusWindow(created, { focusInput: true });
-        return true;
-      },
-      onClose: () => closeWindow(state),
-      onOpenUrl: (url) => openExternalUrl(url, win),
-      onShake: () => triggerShake(state, { source: "command" }),
-      onPrint: (lines, opts) => appendLines(state, lines, opts),
-    });
-  };
-
   const mountWindow = (el, { route = ROUTES.HOME, cascade = false, isInitial = false } = {}) => {
     const id = nextId++;
-    const ac = new AbortController();
-    const { signal } = ac;
-
-    const screenEl = el.querySelector("[data-term-screen]");
-    const historyEl = el.querySelector("[data-term-history]");
-    const inputEl = el.querySelector("[data-term-input]");
-    const typedEl = el.querySelector("[data-term-typed]");
-    const afterEl = el.querySelector("[data-term-after]");
-    const ghostEl = el.querySelector("[data-term-ghost]");
-    const cwdEl = el.querySelector("[data-term-cwd]");
-    const formEl = el.querySelector("[data-term-form]");
-    const titleEl = el.querySelector("[data-term-title]");
-    const barEl = el.querySelector(".term__bar");
-
-    const inputId = `term-input-${id}`;
-    inputEl.id = inputId;
-    cwdEl.setAttribute("for", inputId);
-
-    const state = {
-      id,
-      ac,
-      el,
-      route,
-      x: 0,
-      y: 0,
-      z: topZ,
-      history: createHistory(),
-      shakeTimer: 0,
-      screenEl,
-      historyEl,
-      inputEl,
-      cwdEl,
-      titleEl,
-      prompt: null,
-    };
-
-    windows.set(id, state);
-    if (cascade) {
-      const offset = windows.size - 1;
-      setWindowTransform(state, offset * CASCADE_X, offset * CASCADE_Y);
-    } else {
-      setWindowTransform(state, 0, 0);
-    }
-
-    state.prompt = attachPromptController({
-      formEl,
-      inputEl,
-      typedEl,
-      afterEl,
-      ghostEl,
-      history: state.history,
-      getRoute: () => state.route,
-      onSubmit: (value) => executeCommand(state, value),
-      onClear: () => clearScreen(state),
-      onInterrupt: (current) => {
-        const cwdLabel = ROUTE_LABELS[state.route] || ROUTE_LABELS[ROUTES.HOME];
-        appendEntry(state, buildCommandEcho(cwdLabel, `${current}^C`, doc));
-      },
-      onEof: () => closeWindow(state),
-      signal,
-      win,
-    });
-
-    setRouteMeta(state, route);
-    if (route !== ROUTES.HOME) {
-      navigateWindow(state, route, ROUTE_LABELS[ROUTES.HOME], `cd ${route}`);
-    }
-
-    focusWindow(state, { focusInput: true });
-    syncStageState();
-
-    // Clicking anywhere on the terminal screen focuses the live prompt (just like Ghostty).
-    el.addEventListener(
-      "click",
-      (event) => {
-        if (event.target.closest("a, button")) return;
-        if (win.getSelection?.()?.toString()) return;
-        focusWindow(state, { focusInput: true });
-      },
-      { signal },
+    const rawPos = cascade
+      ? findCascadePosition([...windows.values()].map((item) => item.getPosition()), MAX_WINDOWS)
+      : { x: 0, y: 0 };
+    const initialPosition = clampWindowPosition(
+      rawPos.x,
+      rawPos.y,
+      win.innerWidth || 1280,
+      win.innerHeight || 800,
     );
 
-    el.addEventListener("pointerdown", () => focusWindow(state), { signal });
-
-    // Traffic light buttons
-    for (const btn of el.querySelectorAll("[data-term-action]")) {
-      btn.addEventListener(
-        "click",
-        (event) => {
-          event.stopPropagation();
-          const action = btn.dataset.termAction;
-          if (action === "close") closeWindow(state);
-          else if (action === "shake") triggerShake(state, { source: "button" });
-          else if (action === "center") setWindowTransform(state, 0, 0);
-        },
-        { signal },
-      );
-    }
-
-    attachWindowDrag({
-      barEl,
-      windowEl: el,
-      isDisabled: isMobile,
-      getPosition: () => ({ x: state.x, y: state.y }),
-      setPosition: (x, y) => setWindowTransform(state, x, y),
-      onFocus: () => focusWindow(state),
-      onShake: ({ direction }) => triggerShake(state, { source: "drag", direction, animate: false }),
-      signal,
+    const termWin = createTerminalWindow({
+      id,
+      el,
+      route,
+      initialPosition,
+      initialZ: topZ,
+      cardTemplate,
+      maxWindows: MAX_WINDOWS,
+      isMobile,
+      getWindowCount: () => (windows.has(id) ? windows.size : windows.size + 1),
+      theme,
+      fx,
+      onFocus: ({ focusInput }) => focusWindow(termWin, { focusInput }),
+      onRequestSpawn: (targetRoute) => {
+        if (windows.size >= MAX_WINDOWS) return false;
+        return Boolean(spawnWindow({ route: targetRoute, cascade: true }));
+      },
+      onRequestClose: () => closeWindow(termWin),
       win,
+      doc,
     });
+
+    windows.set(id, termWin);
+    focusWindow(termWin, { focusInput: true });
+    syncStageState();
 
     if (!isInitial) {
       win.dispatchEvent(new CustomEvent(EVENTS.TERM_OPEN, { detail: { element: el } }));
     }
 
-    return state;
+    return termWin;
   };
 
   const spawnWindow = ({ route = ROUTES.HOME, cascade = false } = {}) => {
@@ -353,14 +148,21 @@ export function createWindowManager({
     return mountWindow(clone, { route, cascade, isInitial: false });
   };
 
-  mountWindow(initialTerm, { route: ROUTES.HOME, cascade: false, isInitial: true });
+  const handleResize = () => {
+    if (isMobile()) return;
+    for (const item of windows.values()) {
+      item.clampToViewport();
+    }
+  };
+  win.addEventListener("resize", handleResize);
 
   const respawn = () => {
     if (windows.size > 0) return;
-    const fresh = spawnWindow({ route: ROUTES.HOME, cascade: false });
-    if (fresh) focusWindow(fresh, { focusInput: true });
+    spawnWindow({ route: ROUTES.HOME, cascade: false });
   };
   respawnBtn?.addEventListener("click", respawn);
+
+  mountWindow(initialTerm, { route: ROUTES.HOME, cascade: false, isInitial: true });
 
   const getActiveWindow = () => (activeId ? windows.get(activeId) : null);
 
@@ -368,18 +170,20 @@ export function createWindowManager({
     focusActiveInput() {
       const active = getActiveWindow();
       if (!active) return false;
-      active.inputEl.focus({ preventScroll: true });
+      active.focusInput();
       return true;
     },
     isExited: () => windows.size === 0,
+    getWindowCount: () => windows.size,
     respawn,
     destroy() {
+      win.removeEventListener("resize", handleResize);
       respawnBtn?.removeEventListener("click", respawn);
-      for (const state of [...windows.values()]) {
-        if (state.shakeTimer) win.clearTimeout(state.shakeTimer);
-        state.ac.abort();
+      for (const item of [...windows.values()]) {
+        item.destroy();
       }
       windows.clear();
+      activeId = null;
     },
   };
 }

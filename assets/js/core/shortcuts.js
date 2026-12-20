@@ -10,7 +10,14 @@ const ACTIVE_FLASH_MS = 180;
 
 export function isEditableTarget(target) {
   if (!target) return false;
-  return EDITABLE_TAGS.has(target.tagName) || Boolean(target.isContentEditable);
+  const tag = typeof target.tagName === "string" ? target.tagName.toUpperCase() : "";
+  return EDITABLE_TAGS.has(tag) || Boolean(target.isContentEditable);
+}
+
+function isOtherInteractiveTarget(target) {
+  if (!target?.closest) return false;
+  const interactive = target.closest("a, button");
+  return Boolean(interactive && !interactive.hasAttribute?.("data-term-respawn"));
 }
 
 function findHotkeyElement(key, doc) {
@@ -53,12 +60,15 @@ export function initShortcuts({
       event.metaKey ||
       event.ctrlKey ||
       event.altKey ||
+      typeof event.key !== "string" ||
+      !event.key ||
       isEditableTarget(event.target)
     ) {
       return;
     }
 
     if (event.key === "Enter" && isExited?.()) {
+      if (isOtherInteractiveTarget(event.target)) return;
       event.preventDefault();
       onRespawn?.();
       return;

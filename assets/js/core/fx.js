@@ -13,26 +13,28 @@ export function normalizeFxState(value) {
 }
 
 export function createFxController({
-  root = document.documentElement,
-  button = document.querySelector("[data-fx-toggle]"),
-  win = window,
+  doc = typeof document !== "undefined" ? document : null,
+  win = typeof window !== "undefined" ? window : null,
+  root = doc?.documentElement,
+  button = doc?.querySelector("[data-fx-toggle]") ?? null,
   storage = undefined,
 } = {}) {
   let state = normalizeFxState(readStorage(STORAGE_KEYS.FX, storage));
 
   const apply = (notify = false) => {
-    root.dataset.fx = state;
+    if (root) root.dataset.fx = state;
     if (button) button.setAttribute("aria-pressed", String(state === FX_STATES.ON));
-    if (notify) {
+    if (notify && win) {
       win.dispatchEvent(new CustomEvent(EVENTS.FX_CHANGE, { detail: { fx: state } }));
     }
   };
 
   const setState = (next, { persist = true, notify = true } = {}) => {
     const normalized = normalizeFxState(next);
+    const changed = normalized !== state;
     state = normalized;
     if (persist) writeStorage(STORAGE_KEYS.FX, state, storage);
-    apply(notify);
+    apply(notify && changed);
   };
 
   const toggle = () => {
@@ -42,11 +44,12 @@ export function createFxController({
   if (button) button.addEventListener("click", toggle);
 
   const handleStorage = (event) => {
-    if (event.key !== STORAGE_KEYS.FX) return;
-    const synced = normalizeFxState(event.newValue);
+    if (event.key !== null && event.key !== STORAGE_KEYS.FX) return;
+    const raw = event.key === null ? readStorage(STORAGE_KEYS.FX, storage) : event.newValue;
+    const synced = normalizeFxState(raw);
     if (synced !== state) setState(synced, { persist: false, notify: true });
   };
-  win.addEventListener("storage", handleStorage);
+  win?.addEventListener("storage", handleStorage);
 
   apply(false);
 
@@ -56,7 +59,7 @@ export function createFxController({
     toggle,
     destroy: () => {
       if (button) button.removeEventListener("click", toggle);
-      win.removeEventListener("storage", handleStorage);
+      win?.removeEventListener("storage", handleStorage);
     },
   };
 }

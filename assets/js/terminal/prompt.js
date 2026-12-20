@@ -22,7 +22,17 @@ export function attachPromptController({
   signal,
   win = window,
 }) {
+  let syncRafId = 0;
+
+  const cancelPendingSync = () => {
+    if (syncRafId) {
+      win.cancelAnimationFrame?.(syncRafId);
+      syncRafId = 0;
+    }
+  };
+
   const syncDisplay = () => {
+    syncRafId = 0;
     const val = inputEl.value;
     const caretPos =
       typeof inputEl.selectionStart === "number" ? inputEl.selectionStart : val.length;
@@ -33,6 +43,15 @@ export function attachPromptController({
     typedEl.textContent = val.slice(0, caretPos);
     if (afterEl) afterEl.textContent = val.slice(caretPos);
     ghostEl.textContent = atEnd ? suggestCommand(val, { currentRoute: getRoute() }) : "";
+  };
+
+  const scheduleSync = () => {
+    cancelPendingSync();
+    if (win.requestAnimationFrame) {
+      syncRafId = win.requestAnimationFrame(syncDisplay);
+    } else {
+      syncDisplay();
+    }
   };
 
   const acceptGhost = () => {
@@ -71,7 +90,7 @@ export function attachPromptController({
   inputEl.addEventListener(
     "keydown",
     (event) => {
-      if (event.isComposing) return;
+      if (event.isComposing || typeof event.key !== "string") return;
 
       if (event.ctrlKey && !event.metaKey && !event.altKey) {
         const ctrlKey = event.key.toLowerCase();
@@ -81,6 +100,14 @@ export function attachPromptController({
           return;
         }
         if (ctrlKey === "c") {
+          // Preserve native copy when user has highlighted text in the terminal or input.
+          const hasSelection =
+            Boolean(win.getSelection?.()?.toString()) ||
+            (typeof inputEl.selectionStart === "number" &&
+              typeof inputEl.selectionEnd === "number" &&
+              inputEl.selectionStart !== inputEl.selectionEnd);
+          if (hasSelection) return;
+
           event.preventDefault();
           const current = inputEl.value;
           inputEl.value = "";
@@ -117,7 +144,7 @@ export function attachPromptController({
         event.key === "Home" ||
         event.key === "End"
       ) {
-        win.requestAnimationFrame(syncDisplay);
+        scheduleSync();
         return;
       }
 
@@ -143,6 +170,7 @@ export function attachPromptController({
     { signal },
   );
 
+  signal?.addEventListener("abort", cancelPendingSync, { once: true });
   syncDisplay();
 
   return { syncDisplay };

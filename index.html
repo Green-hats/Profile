@@ -2,7 +2,7 @@
 <html lang="zh-CN" class="no-js">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Greenhats•Profile</title>
   <meta name="description" content="Greenhats 的个人主页。正在学习 Agent、Go 后端和 Android 开发，大量 vibecoding 中。">
   <meta name="author" content="Greenhats">
@@ -37,12 +37,12 @@
   <link rel="preload" href="/assets/fonts/jetbrains-mono-var.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="/assets/fonts/noto-sans-sc-var.woff2" as="font" type="font/woff2" crossorigin>
   <script src="/assets/js/boot.js"></script>
-  <link rel="stylesheet" href="/assets/css/tokens.css">
-  <link rel="stylesheet" href="/assets/css/base.css">
-  <link rel="stylesheet" href="/assets/css/terminal.css">
-  <link rel="stylesheet" href="/assets/css/card.css">
-  <link rel="stylesheet" href="/assets/css/projects.css">
-  <link rel="stylesheet" href="/assets/css/seasonal.css">
+  <link rel="stylesheet" href="/assets/css/base/tokens.css">
+  <link rel="stylesheet" href="/assets/css/base/shell.css">
+  <link rel="stylesheet" href="/assets/css/components/terminal.css">
+  <link rel="stylesheet" href="/assets/css/views/card.css">
+  <link rel="stylesheet" href="/assets/css/views/projects.css">
+  <link rel="stylesheet" href="/assets/css/seasonal/christmas.css">
   <script type="module" src="/assets/js/main.js"></script>
   <script type="module" src="/assets/js/seasonal/snow.js"></script>
 </head>
@@ -130,10 +130,10 @@
           <div class="term__screen" data-term-screen>
             <div class="term__history" data-term-history>
               <div class="term__comment">
-                <div class="term__comment-line"><span class="term__hash">#</span> ~/.zshrc — ghats.foo</div>
-                <div class="term__comment-line"><span class="term__hash">#</span> <span class="term__kw">cd card</span>     个人名片</div>
-                <div class="term__comment-line"><span class="term__hash">#</span> <span class="term__kw">cd projects</span> 项目列表</div>
-                <div class="term__comment-line"><span class="term__hash">#</span> <span class="term__kw">new</span> 新开窗口 · <span class="term__kw">quit</span> 退出 · <span class="term__kw">help</span> 全部命令 · <span class="term__kw">Tab</span> 补全</div>
+                <div class="term__comment-line"><span class="term__hash" aria-hidden="true">#</span> ~/.zshrc — ghats.foo</div>
+                <div class="term__comment-line"><span class="term__hash" aria-hidden="true">#</span> <span class="term__kw">cd card</span>     个人名片</div>
+                <div class="term__comment-line"><span class="term__hash" aria-hidden="true">#</span> <span class="term__kw">cd projects</span> 项目列表</div>
+                <div class="term__comment-line"><span class="term__hash" aria-hidden="true">#</span> <span class="term__kw">new</span> 新开窗口 · <span class="term__kw">quit</span> 退出 · <span class="term__kw">help</span> 全部命令 · <span class="term__kw">Tab</span> 补全</div>
               </div>
             </div>
             <form class="term__prompt" data-term-form autocomplete="off">
@@ -141,10 +141,11 @@
               <span class="term__dollar" aria-hidden="true">$</span>
               <span class="term__line">
                 <span class="term__mirror" aria-hidden="true"><span class="term__typed" data-term-typed></span><span class="term__caret"></span><span class="term__after" data-term-after></span><span class="term__ghost" data-term-ghost>cd card</span></span>
-                <input class="term__input" id="term-input-1" data-term-input type="text" spellcheck="false" autocapitalize="off" autocorrect="off" autocomplete="off" aria-label="终端命令输入">
+                <input class="term__input" id="term-input-1" data-term-input type="text" enterkeyhint="go" spellcheck="false" autocapitalize="off" autocorrect="off" autocomplete="off" aria-label="终端命令输入">
               </span>
             </form>
           </div>
+          <div class="term__dock" data-term-dock role="toolbar" aria-label="快捷终端命令"></div>
         </section>
 
         <template data-card-template>

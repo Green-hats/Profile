@@ -1,7 +1,7 @@
 /* ------------------------------------------------------------------
    Seasonal Christmas Layer (100% self-contained & removable)
    Seasonal color tokens, background ASCII tree + gifts, falling ASCII
-   snowflakes, roof snowdrift, and FX-off visibility overrides.
+   snowflakes, roof snowdrift, shedding particles & FX-off overrides.
    ------------------------------------------------------------------ */
 
 @layer tokens {
@@ -37,7 +37,7 @@
   .scene {
     position: fixed;
     inset: 0;
-    z-index: 0;
+    z-index: var(--z-scene);
     overflow: hidden;
     pointer-events: none;
     user-select: none;
@@ -119,7 +119,7 @@
     overflow: hidden;
     pointer-events: none;
     user-select: none;
-    z-index: 2;
+    z-index: var(--z-snow);
   }
   .term__snow pre {
     margin: 0;
@@ -143,7 +143,7 @@
     overflow: visible;
     pointer-events: none;
     user-select: none;
-    z-index: 3;
+    z-index: var(--z-shed);
   }
   .term__shed i {
     position: absolute;

@@ -25,11 +25,12 @@ export function nextThemeChoice(current) {
 }
 
 export function createThemeController({
-  root = document.documentElement,
-  buttons = [...document.querySelectorAll("[data-theme-choice]")],
-  meta = document.querySelector('meta[name="theme-color"]'),
-  media = window.matchMedia(MEDIA.LIGHT_SCHEME),
-  win = window,
+  doc = typeof document !== "undefined" ? document : null,
+  win = typeof window !== "undefined" ? window : null,
+  root = doc?.documentElement,
+  buttons = doc ? [...doc.querySelectorAll("[data-theme-choice]")] : [],
+  meta = doc?.querySelector('meta[name="theme-color"]') ?? null,
+  media = win?.matchMedia?.(MEDIA.LIGHT_SCHEME) ?? null,
   storage = undefined,
 } = {}) {
   const saved = readStorage(STORAGE_KEYS.THEME, storage);
@@ -37,7 +38,7 @@ export function createThemeController({
 
   const apply = () => {
     const resolved = resolveTheme(choice, Boolean(media?.matches));
-    root.dataset.theme = resolved;
+    if (root) root.dataset.theme = resolved;
     if (meta) meta.content = THEME_COLORS[resolved];
     for (const btn of buttons) {
       btn.setAttribute("aria-pressed", String(btn.dataset.themeChoice === choice));
@@ -65,11 +66,12 @@ export function createThemeController({
   media?.addEventListener?.("change", handleMediaChange);
 
   const handleStorage = (event) => {
-    if (event.key !== STORAGE_KEYS.THEME) return;
-    const synced = isValidThemeChoice(event.newValue) ? event.newValue : DEFAULT_THEME;
+    if (event.key !== null && event.key !== STORAGE_KEYS.THEME) return;
+    const raw = event.key === null ? readStorage(STORAGE_KEYS.THEME, storage) : event.newValue;
+    const synced = isValidThemeChoice(raw) ? raw : DEFAULT_THEME;
     if (synced !== choice) setChoice(synced, { persist: false });
   };
-  win.addEventListener("storage", handleStorage);
+  win?.addEventListener("storage", handleStorage);
 
   apply();
 
@@ -82,7 +84,7 @@ export function createThemeController({
         btn.removeEventListener("click", handler);
       }
       media?.removeEventListener?.("change", handleMediaChange);
-      win.removeEventListener("storage", handleStorage);
+      win?.removeEventListener("storage", handleStorage);
     },
   };
 }

@@ -19,11 +19,17 @@ const HOME_COMMENT_ROWS = Object.freeze([
   ]),
 ]);
 
+function createDecorativeSpan(className, text, doc) {
+  const el = createEl("span", className, text, doc);
+  el.setAttribute("aria-hidden", "true");
+  return el;
+}
+
 export function buildHomeComment(doc = document) {
   const wrap = createEl("div", "term__comment", undefined, doc);
   for (const parts of HOME_COMMENT_ROWS) {
     const line = createEl("div", "term__comment-line", undefined, doc);
-    line.append(createEl("span", "term__hash", "#", doc), doc.createTextNode(" "));
+    line.append(createDecorativeSpan("term__hash", "#", doc), doc.createTextNode(" "));
     for (const part of parts) {
       if (part.kw) {
         line.append(createEl("span", "term__kw", part.kw, doc));
@@ -61,19 +67,17 @@ export function buildProjectsBlock(projects = PROJECTS, doc = document) {
 
     const head = createEl("div", "proj-entry__head", undefined, doc);
     head.append(
-      createEl("span", "proj-entry__branch", isLast ? "└─" : "├─", doc),
+      createDecorativeSpan("proj-entry__branch", isLast ? "└─" : "├─", doc),
       createEl("span", "proj-entry__name", project.name, doc),
     );
 
     const stackEl = createEl("span", "proj-entry__stack", undefined, doc);
     project.stack.forEach((tech, techIdx) => {
-      if (techIdx > 0) stackEl.append(createEl("span", "proj-tech__sep", "·", doc));
+      if (techIdx > 0) stackEl.append(createDecorativeSpan("proj-tech__sep", "·", doc));
       const chip = createEl("span", "proj-tech", undefined, doc);
       const glyph = TECH_ICONS[tech];
       if (glyph) {
-        const icon = createEl("span", "nf", glyph, doc);
-        icon.setAttribute("aria-hidden", "true");
-        chip.append(icon);
+        chip.append(createDecorativeSpan("nf", glyph, doc));
       }
       chip.append(doc.createTextNode(tech));
       stackEl.append(chip);
@@ -88,7 +92,7 @@ export function buildProjectsBlock(projects = PROJECTS, doc = document) {
     body.append(createEl("p", "proj-entry__summary", project.summary, doc));
 
     const links = createEl("div", "proj-entry__links", undefined, doc);
-    links.append(createEl("span", "proj-entry__subbranch", "└─", doc));
+    links.append(createDecorativeSpan("proj-entry__subbranch", "└─", doc));
     if (project.repo) {
       links.append(createBracketLink(`${project.repoLabel || "repo"} ↗`, project.repo, doc));
     }
@@ -109,7 +113,7 @@ export function buildCommandEcho(cwdLabel, cmdText, doc = document) {
   const row = createEl("div", "term__echo", undefined, doc);
   row.append(
     createEl("span", "term__cwd", cwdLabel, doc),
-    createEl("span", "term__dollar", "$", doc),
+    createDecorativeSpan("term__dollar", "$", doc),
     createEl("span", "term__echo-cmd", cmdText, doc),
   );
   return row;
@@ -127,4 +131,16 @@ export function buildOutputBlock(lines, { isError = false, isHint = false } = {}
     block.append(createEl("div", "term__out-line", line, doc));
   }
   return block;
+}
+
+export function renderQuickCommands(dockEl, commands, doc = document) {
+  if (!dockEl) return;
+  const frag = doc.createDocumentFragment();
+  for (const cmd of commands) {
+    const btn = createEl("button", "term__cmd", cmd, doc);
+    btn.type = "button";
+    btn.dataset.termCmd = cmd;
+    frag.append(btn);
+  }
+  dockEl.replaceChildren(frag);
 }

@@ -1,5 +1,5 @@
 /* ------------------------------------------------------------------
-   Ghostty Terminal Window Chrome, TTY Screen, Live Prompt & Controls
+   Ghostty Terminal Window Chrome, TTY Screen, Live Prompt & Mobile Dock
    ------------------------------------------------------------------ */
 
 @layer components {
@@ -18,14 +18,14 @@
   }
 
   .stage.is-multi .term {
-    box-shadow: 0 18px 48px rgba(0, 0, 0, 0.28);
+    box-shadow: var(--shadow-win);
   }
   .stage.is-multi .term:not(.is-focused) {
     opacity: 0.94;
   }
   .stage.is-multi .term.is-focused {
     border-color: var(--fg-muted);
-    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.42);
+    box-shadow: var(--shadow-win-focused);
   }
   .term.is-dragging {
     user-select: none;
@@ -78,67 +78,6 @@
   }
 
   .term__spacer { display: block; }
-
-  /* ---------- Shared Bracketed Terminal Buttons & Nerd Icons ---------- */
-  .btn {
-    display: inline-flex;
-    align-items: baseline;
-    padding: 0.2rem 0.25rem 0.3rem;
-    margin: -0.2rem -0.25rem -0.3rem;
-    border: 0;
-    border-radius: 0;
-    background: transparent;
-    color: var(--fg);
-    font-family: var(--mono);
-    font-size: clamp(0.78rem, 1.01vw, 0.89rem);
-    font-weight: 700;
-    line-height: 1.3;
-    letter-spacing: 0.01em;
-    white-space: pre;
-    cursor: pointer;
-    transition: background-color 0.06s steps(2), color 0.06s steps(2);
-  }
-  .btn__brk,
-  .btn__prompt,
-  .btn__label {
-    text-decoration: underline;
-    text-decoration-style: dashed;
-    text-decoration-thickness: 1.25px;
-    text-underline-offset: 0.31em;
-    text-decoration-skip-ink: auto;
-  }
-  .btn__brk { color: var(--border); font-weight: 400; }
-  .btn__prompt { color: var(--hat); font-weight: 800; }
-  .btn__prompt.nf {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    width: 1.12em;
-    font-size: 0.94em;
-    font-weight: 400;
-    line-height: 1;
-    vertical-align: -0.06em;
-    text-decoration: none;
-  }
-  .btn__label { color: var(--fg); text-decoration-color: var(--fg-muted); }
-
-  .btn:is(:hover, .is-active) {
-    background: var(--fg);
-    color: var(--bg);
-  }
-  .btn:is(:hover, .is-active) :is(.btn__brk, .btn__prompt, .btn__label) {
-    color: var(--bg);
-    text-decoration-color: transparent;
-  }
-
-  .nf {
-    font-family: "NerdIcons", var(--mono);
-    font-style: normal;
-    font-weight: 400;
-    font-size: 1.08em;
-    line-height: 1;
-    color: var(--hat);
-  }
 
   /* ---------- Ghostty Top-Down TTY Screen ---------- */
   .term__screen {
@@ -301,6 +240,50 @@
     outline: none;
   }
 
+  /* ---------- Mobile Quick-Command Dock (hidden on desktop) ---------- */
+  .term__dock {
+    display: none;
+    flex: none;
+    align-items: center;
+    gap: 0.38rem;
+    padding: 0.42rem 0.65rem;
+    border-top: 1px solid var(--border-subtle);
+    border-radius: 0 0 calc(var(--radius-lg) - 1px) calc(var(--radius-lg) - 1px);
+    background: var(--surface-bar);
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+  }
+  .term__dock::-webkit-scrollbar { display: none; }
+  .term__cmd {
+    flex: none;
+    display: inline-flex;
+    align-items: center;
+    min-height: 2rem;
+    padding: 0.32rem 0.62rem;
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-sm);
+    background: transparent;
+    color: var(--fg-soft);
+    font-family: var(--mono);
+    font-size: 0.72rem;
+    font-weight: 500;
+    line-height: 1;
+    white-space: nowrap;
+    cursor: pointer;
+    transition:
+      color var(--ease-fast),
+      background-color var(--ease-fast),
+      border-color var(--ease-fast);
+  }
+  .term__cmd:active,
+  .term__cmd:focus-visible {
+    background: var(--fg);
+    border-color: var(--fg);
+    color: var(--bg);
+  }
+
   /* ---------- Exited / Respawn Overlay ---------- */
   .term-exited {
     grid-area: 1 / 1;
@@ -348,42 +331,57 @@
 @layer responsive {
   @media (max-width: 820px) {
     .term {
-      border-radius: 11px;
+      display: flex;
+      flex-direction: column;
+      height: min(100%, 37rem);
       transform: none;
     }
     .term__bar {
-      height: 2.1rem;
+      flex: none;
+      height: 2.15rem;
       padding: 0 0.85rem;
-      border-radius: 10px 10px 0 0;
       cursor: default;
     }
-    .term__light { width: 0.5rem; height: 0.5rem; }
+    .term__lights { gap: 0.62rem; }
+    .term__light { position: relative; width: 0.52rem; height: 0.52rem; }
+    .term__light::after { content: ""; position: absolute; inset: -10px; }
     .term__screen {
-      height: clamp(22rem, 66svh, 34rem);
-      padding: 0.85rem 0.95rem;
+      flex: 1;
+      min-height: 0;
+      height: auto;
+      padding: 0.85rem 0.9rem;
+      -webkit-overflow-scrolling: touch;
     }
-    .btn { font-size: 0.76rem; }
-  }
-
-  @media (max-width: 350px) {
-    .btn { font-size: 0.64rem; }
+    .term__comment {
+      white-space: pre-wrap;
+      font-size: 0.72rem;
+      line-height: 1.58;
+    }
+    .term__entry { font-size: 0.74rem; }
+    .term__prompt { min-height: 2.35rem; }
+    /* 16px prevents iOS Safari automatic zoom on input focus while mirror renders crisp mono text */
+    .term__input { font-size: 16px; }
+    .term__dock { display: flex; }
+    .term-exited__btn { padding: 0.45rem 0.6rem; margin: 0; }
   }
 
   @media (max-height: 690px) {
     .term__bar { height: 2rem; }
-    .btn { font-size: 0.74rem; }
   }
 
   @media (max-height: 550px) and (min-width: 650px),
          (max-width: 900px) and (min-width: 650px) and (max-height: 760px) {
     .term__bar { height: 1.9rem; }
-    .btn { font-size: 0.68rem; }
   }
 }
 
 @layer overrides {
+  .term__dock:empty,
+  html.no-js .term__dock { display: none; }
+
   :root[data-fx="off"] .term { background: var(--surface-solid); }
-  :root[data-fx="off"] .term__bar { background: var(--surface-bar-solid); }
+  :root[data-fx="off"] .term__bar,
+  :root[data-fx="off"] .term__dock { background: var(--surface-bar-solid); }
 }
 
 @layer a11y {

@@ -1,15 +1,39 @@
 #!/usr/bin/env node
-// Zero-dependency static integrity, CSP, module graph, token/link consistency, and syntax checker.
+// Zero-dependency static integrity, CSP, module graph, DOM hook, data consistency, and syntax checker.
 // Usage: npm run check
 
 import { execFileSync } from "node:child_process";
 import { access, readdir, readFile } from "node:fs/promises";
 import { dirname, extname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { THEME_COLORS, STORAGE_KEYS } from "../assets/js/core/config.js";
+import { STORAGE_KEYS, THEME_COLORS } from "../assets/js/core/config.js";
 import { SITE_LINKS } from "../assets/js/data/links.js";
+import { PROJECTS, TECH_ICONS } from "../assets/js/data/projects.js";
 
 const ROOT = resolve(fileURLToPath(new URL("..", import.meta.url)));
+const IMPORT_FROM_RE = /\b(?:import|export)\s+[^'"]*?\bfrom\s+["'](\.[^"']+)["']/g;
+const SIDE_EFFECT_IMPORT_RE = /\bimport\s+["'](\.[^"']+)["']/g;
+
+const REQUIRED_HTML_HOOKS = [
+  "data-fx-toggle",
+  "data-theme-choice",
+  "data-term-window",
+  "data-term-screen",
+  "data-term-history",
+  "data-term-input",
+  "data-term-typed",
+  "data-term-after",
+  "data-term-ghost",
+  "data-term-cwd",
+  "data-term-form",
+  "data-term-title",
+  "data-term-dock",
+  "data-term-action",
+  "data-card-template",
+  "data-term-exited",
+  "data-term-respawn",
+];
+
 const errors = [];
 const passed = [];
 
@@ -52,7 +76,14 @@ async function listFiles(dir, extensions) {
 const stripQuery = (ref) => ref.split(/[?#]/)[0];
 const relPath = (absPath) => absPath.slice(ROOT.length + 1);
 
-async function checkConfigFiles({ pkgRaw, manifestRaw, sitemapRaw, cnameRaw }) {
+function extractRelativeImports(source) {
+  const specifiers = [];
+  for (const [, spec] of source.matchAll(IMPORT_FROM_RE)) specifiers.push(spec);
+  for (const [, spec] of source.matchAll(SIDE_EFFECT_IMPORT_RE)) specifiers.push(spec);
+  return specifiers;
+}
+
+async function checkConfigFiles({ pkgRaw, manifestRaw, sitemapRaw, robotsRaw, cnameRaw }) {
   let manifest = null;
 
   try {
@@ -75,6 +106,10 @@ async function checkConfigFiles({ pkgRaw, manifestRaw, sitemapRaw, cnameRaw }) {
     sitemapRaw.includes(`<loc>https://${domain}/</loc>`),
     "sitemap.xml canonical URL matches CNAME",
   );
+  check(
+    robotsRaw.includes(`Sitemap: https://${domain}/sitemap.xml`),
+    "robots.txt Sitemap URL matches CNAME",
+  );
 
   return { domain, manifest };
 }
@@ -86,9 +121,11 @@ function checkStrictCsp({ htmlRaw, headersRaw }) {
 
   const scriptTags = [...htmlRaw.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)];
   check(scriptTags.length > 0, "index.html declares external scripts");
+  const scriptEntrypoints = [];
   for (const [, attrs, body] of scriptTags) {
-    const hasSrc = /\bsrc\s*=\s*"[^"]+"/i.test(attrs);
-    check(hasSrc && body.trim() === "", "External-only <script> tag", attrs.trim());
+    const srcMatch = attrs.match(/\bsrc\s*=\s*"([^"]+)"/i);
+    check(Boolean(srcMatch) && body.trim() === "", "External-only <script> tag", attrs.trim());
+    if (srcMatch) scriptEntrypoints.push(stripQuery(srcMatch[1]));
   }
 
   check(
@@ -97,6 +134,8 @@ function checkStrictCsp({ htmlRaw, headersRaw }) {
       !headersRaw.includes("unsafe-inline"),
     "_headers enforces strict CSP without unsafe-inline",
   );
+
+  return { scriptEntrypoints };
 }
 
 async function checkAssetReferences({ htmlRaw, readmeRaw, domain, manifest }) {
@@ -191,8 +230,8 @@ async function checkAssetReferences({ htmlRaw, readmeRaw, domain, manifest }) {
 
 async function checkDesignAndDataSync({ htmlRaw, manifest }) {
   const [tokensCss, cardCss, bootJs] = await Promise.all([
-    readFile(join(ROOT, "assets/css/tokens.css"), "utf8"),
-    readFile(join(ROOT, "assets/css/card.css"), "utf8"),
+    readFile(join(ROOT, "assets/css/base/tokens.css"), "utf8"),
+    readFile(join(ROOT, "assets/css/views/card.css"), "utf8"),
     readFile(join(ROOT, "assets/js/boot.js"), "utf8"),
   ]);
 
@@ -230,23 +269,58 @@ async function checkDesignAndDataSync({ htmlRaw, manifest }) {
     "card.css places @container portrait after @media breakpoints",
   );
 
-  const mismatchedLinks = [];
+  const missingHooks = REQUIRED_HTML_HOOKS.filter((hook) => !htmlRaw.includes(hook));
+  check(
+    missingHooks.length === 0,
+    "All JS-required data-* DOM hooks exist in index.html",
+    missingHooks.join(", "),
+  );
+
+  const linkIds = new Set();
+  const linkHotkeys = new Set();
+  const linkIssues = [];
   for (const link of SITE_LINKS) {
+    if (linkIds.has(link.id)) linkIssues.push(`duplicate id "${link.id}"`);
+    linkIds.add(link.id);
+    if (linkHotkeys.has(link.hotkey)) linkIssues.push(`duplicate hotkey "${link.hotkey}"`);
+    linkHotkeys.add(link.hotkey);
+    if (!/^https:\/\//.test(link.url)) linkIssues.push(`non-HTTPS url for "${link.id}"`);
     const pattern = new RegExp(
       `data-hotkey="${link.hotkey}"[^>]*href="${link.url.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}"`,
     );
     if (!pattern.test(htmlRaw)) {
-      mismatchedLinks.push(`${link.id} (hotkey ${link.hotkey} -> ${link.url})`);
+      linkIssues.push(`HTML mismatch for ${link.id} (hotkey ${link.hotkey} -> ${link.url})`);
     }
   }
   check(
-    mismatchedLinks.length === 0,
-    "data/links.js stays in sync with index.html card action links",
-    mismatchedLinks.join(", "),
+    linkIssues.length === 0,
+    "data/links.js is valid and stays in sync with index.html",
+    linkIssues.join(", "),
+  );
+
+  const projectIds = new Set();
+  const projectIssues = [];
+  for (const project of PROJECTS) {
+    if (!project.id || project.id !== project.id.toLowerCase()) {
+      projectIssues.push(`non-lowercase id "${project.id}"`);
+    }
+    if (projectIds.has(project.id)) projectIssues.push(`duplicate id "${project.id}"`);
+    projectIds.add(project.id);
+    if (!/^https:\/\//.test(project.repo)) {
+      projectIssues.push(`non-HTTPS repo url for "${project.id}"`);
+    }
+    for (const tech of project.stack) {
+      if (!TECH_ICONS[tech]) projectIssues.push(`missing TECH_ICONS glyph for "${tech}"`);
+    }
+  }
+  check(
+    projectIssues.length === 0,
+    "data/projects.js catalog and TECH_ICONS mappings are valid",
+    projectIssues.join(", "),
   );
 }
 
-async function checkJsIntegrity() {
+async function checkJsIntegrity({ scriptEntrypoints }) {
   const clientJsFiles = await listFiles(join(ROOT, "assets/js"), new Set([".js", ".mjs"]));
   const allJsFiles = [
     ...clientJsFiles,
@@ -256,19 +330,59 @@ async function checkJsIntegrity() {
 
   // Verify every relative static ES import/re-export resolves to an existing file.
   const brokenImports = [];
+  const importsByFile = new Map();
   for (const file of allJsFiles) {
     const src = await readFile(file, "utf8");
-    for (const [, specifier] of src.matchAll(/\b(?:import|export)\s+[^'"]*?\bfrom\s+["'](\.[^"']+)["']/g)) {
+    const resolvedTargets = [];
+    for (const specifier of extractRelativeImports(src)) {
       const target = resolve(dirname(file), specifier);
+      resolvedTargets.push(target);
       if (!(await exists(target))) {
         brokenImports.push(`${relPath(file)} -> ${specifier}`);
       }
     }
+    importsByFile.set(file, resolvedTargets);
   }
   check(
     brokenImports.length === 0,
     "All relative ES module imports resolve to existing files",
     brokenImports.join(", "),
+  );
+
+  // Verify every client JS file under assets/js is reachable from index.html script tags.
+  const reachable = new Set();
+  const queue = scriptEntrypoints
+    .filter((ref) => ref.startsWith("/"))
+    .map((ref) => join(ROOT, ref.slice(1)));
+  while (queue.length > 0) {
+    const current = queue.pop();
+    if (reachable.has(current)) continue;
+    reachable.add(current);
+    for (const dep of importsByFile.get(current) || []) {
+      if (!reachable.has(dep)) queue.push(dep);
+    }
+  }
+  const orphanJsFiles = clientJsFiles
+    .filter((file) => !reachable.has(file))
+    .map((file) => relPath(file));
+  check(
+    orphanJsFiles.length === 0,
+    "All client JS files under assets/js are reachable from index.html",
+    orphanJsFiles.join(", "),
+  );
+
+  // Guard against stray console.log / debugger statements in client code.
+  const debugHits = [];
+  for (const file of clientJsFiles) {
+    const src = await readFile(file, "utf8");
+    if (/\bconsole\.log\s*\(/.test(src) || /\bdebugger\b/.test(src)) {
+      debugHits.push(relPath(file));
+    }
+  }
+  check(
+    debugHits.length === 0,
+    "Client JS files contain no stray console.log or debugger statements",
+    debugHits.join(", "),
   );
 
   for (const file of allJsFiles) {
@@ -281,11 +395,12 @@ async function checkJsIntegrity() {
   }
 }
 
-const [pkgRaw, manifestRaw, sitemapRaw, cnameRaw, headersRaw, htmlRaw, readmeRaw] =
+const [pkgRaw, manifestRaw, sitemapRaw, robotsRaw, cnameRaw, headersRaw, htmlRaw, readmeRaw] =
   await Promise.all([
     readFile(join(ROOT, "package.json"), "utf8"),
     readFile(join(ROOT, "site.webmanifest"), "utf8"),
     readFile(join(ROOT, "sitemap.xml"), "utf8"),
+    readFile(join(ROOT, "robots.txt"), "utf8"),
     readFile(join(ROOT, "CNAME"), "utf8"),
     readFile(join(ROOT, "_headers"), "utf8"),
     readFile(join(ROOT, "index.html"), "utf8"),
@@ -296,12 +411,13 @@ const { domain, manifest } = await checkConfigFiles({
   pkgRaw,
   manifestRaw,
   sitemapRaw,
+  robotsRaw,
   cnameRaw,
 });
-checkStrictCsp({ htmlRaw, headersRaw });
+const { scriptEntrypoints } = checkStrictCsp({ htmlRaw, headersRaw });
 await checkAssetReferences({ htmlRaw, readmeRaw, domain, manifest });
 await checkDesignAndDataSync({ htmlRaw, manifest });
-await checkJsIntegrity();
+await checkJsIntegrity({ scriptEntrypoints });
 
 console.log(`Static checks: ${passed.length} passed, ${errors.length} failed.`);
 if (errors.length > 0) {

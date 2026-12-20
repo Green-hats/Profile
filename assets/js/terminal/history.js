@@ -1,6 +1,7 @@
 /* Bounded command history with up/down cursor navigation and draft preservation. */
 
 export function createHistory(maxSize = 30) {
+  const limit = Math.max(1, maxSize);
   const items = [];
   let cursor = 0;
   let draft = "";
@@ -11,7 +12,7 @@ export function createHistory(maxSize = 30) {
       if (!value) return;
       if (items[items.length - 1] !== value) {
         items.push(value);
-        if (items.length > maxSize) items.shift();
+        if (items.length > limit) items.shift();
       }
       cursor = items.length;
       draft = "";

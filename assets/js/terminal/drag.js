@@ -80,6 +80,12 @@ export function createShakeDetector({
   return { sample, reset };
 }
 
+function getEventTime(event, win) {
+  return typeof event.timeStamp === "number" && event.timeStamp > 0
+    ? event.timeStamp
+    : win.performance.now();
+}
+
 export function attachWindowDrag({
   barEl,
   windowEl,
@@ -95,23 +101,39 @@ export function attachWindowDrag({
 
   const shakeDetector = createShakeDetector();
   let dragging = false;
+  let activePointerId = null;
   let startX = 0;
   let startY = 0;
   let originX = 0;
   let originY = 0;
 
-  const stopDrag = () => {
+  const stopDrag = (event) => {
     if (!dragging) return;
+    if (event?.pointerId !== undefined && activePointerId !== null && event.pointerId !== activePointerId) {
+      return;
+    }
     dragging = false;
+    if (activePointerId !== null) {
+      try {
+        barEl.releasePointerCapture?.(activePointerId);
+      } catch {
+        /* Capture may already be released by the browser. */
+      }
+    }
+    activePointerId = null;
     shakeDetector.reset();
     windowEl.classList.remove("is-dragging");
     win.removeEventListener("pointermove", onPointerMove);
     win.removeEventListener("pointerup", stopDrag);
     win.removeEventListener("pointercancel", stopDrag);
+    win.removeEventListener("blur", stopDrag);
   };
 
   const onPointerMove = (event) => {
     if (!dragging) return;
+    if (activePointerId !== null && event.pointerId !== undefined && event.pointerId !== activePointerId) {
+      return;
+    }
     const { x, y } = clampWindowPosition(
       originX + (event.clientX - startX),
       originY + (event.clientY - startY),
@@ -121,10 +143,7 @@ export function attachWindowDrag({
     setPosition(x, y);
 
     if (onShake) {
-      const now = typeof event.timeStamp === "number" && event.timeStamp > 0
-        ? event.timeStamp
-        : win.performance.now();
-      const direction = shakeDetector.sample(event.clientX, now);
+      const direction = shakeDetector.sample(event.clientX, getEventTime(event, win));
       if (direction !== 0) onShake({ direction });
     }
   };
@@ -132,27 +151,33 @@ export function attachWindowDrag({
   barEl.addEventListener(
     "pointerdown",
     (event) => {
-      if (isDisabled() || event.button !== 0) return;
-      if (event.target.closest("button, a, input")) return;
+      if (isDisabled() || event.button !== 0 || dragging) return;
+      if (event.target?.closest?.("button, a, input")) return;
       onFocus();
       dragging = true;
+      activePointerId = event.pointerId ?? null;
       startX = event.clientX;
       startY = event.clientY;
       const pos = getPosition();
       originX = pos.x;
       originY = pos.y;
       shakeDetector.reset();
-      const now = typeof event.timeStamp === "number" && event.timeStamp > 0
-        ? event.timeStamp
-        : win.performance.now();
-      shakeDetector.sample(event.clientX, now);
+      shakeDetector.sample(event.clientX, getEventTime(event, win));
+      if (activePointerId !== null) {
+        try {
+          barEl.setPointerCapture?.(activePointerId);
+        } catch {
+          /* Synthetic pointer events without an active pointer id safely skip capture. */
+        }
+      }
       windowEl.classList.add("is-dragging");
       win.addEventListener("pointermove", onPointerMove, { signal });
       win.addEventListener("pointerup", stopDrag, { signal });
       win.addEventListener("pointercancel", stopDrag, { signal });
+      win.addEventListener("blur", stopDrag, { signal });
     },
     { signal },
   );
 
-  signal?.addEventListener("abort", stopDrag, { once: true });
+  signal?.addEventListener("abort", () => stopDrag(), { once: true });
 }

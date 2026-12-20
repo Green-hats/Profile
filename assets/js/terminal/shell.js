@@ -1,30 +1,20 @@
-/* Pure terminal shell parser, POSIX route resolver, Tab autocomplete, and ghost suggestions.
+/* Pure terminal shell parser, Tab autocomplete, and inline ghost suggestions.
    DOM-free so it can be unit tested directly under Node. */
 
 import { FX_STATES, THEME_ORDER } from "../core/config.js";
 import { LINK_IDS } from "../data/links.js";
 import { PROJECTS, findProject } from "../data/projects.js";
+import {
+  ROUTE_LABELS,
+  ROUTES,
+  getPromptHint,
+  getQuickCommands,
+  getRouteMeta,
+  resolveRoute,
+  resolveRouteAlias,
+} from "./routes.js";
 
-export const ROUTES = Object.freeze({
-  HOME: "home",
-  CARD: "card",
-  PROJECTS: "projects",
-});
-
-const ROUTE_SET = new Set(Object.values(ROUTES));
-
-const ROUTE_ALIASES = Object.freeze({
-  card: ROUTES.CARD,
-  now: ROUTES.CARD,
-  projects: ROUTES.PROJECTS,
-  project: ROUTES.PROJECTS,
-});
-
-export const ROUTE_LABELS = Object.freeze({
-  [ROUTES.HOME]: "~",
-  [ROUTES.CARD]: "~/card",
-  [ROUTES.PROJECTS]: "~/projects",
-});
+export { getPromptHint, getQuickCommands, resolveRoute, ROUTE_LABELS, ROUTES };
 
 export const COMMAND_NAMES = Object.freeze([
   "cd",
@@ -56,48 +46,6 @@ export const HELP_LINES = Object.freeze([
   "# Tab / →        幽灵补全  |  ↑↓ 浏览命令历史",
 ]);
 
-const CD_HINTS = Object.freeze({
-  [ROUTES.HOME]: "card | projects",
-  [ROUTES.CARD]: "../projects | .. | ~",
-  [ROUTES.PROJECTS]: "../card | .. | ~",
-});
-
-const CD_COMPLETIONS = Object.freeze({
-  [ROUTES.HOME]: Object.freeze(["card", "projects", "~"]),
-  [ROUTES.CARD]: Object.freeze(["../projects", "..", "~/projects", "~"]),
-  [ROUTES.PROJECTS]: Object.freeze(["../card", "..", "~/card", "~"]),
-});
-
-const DEFAULT_SUGGESTIONS = Object.freeze({
-  [ROUTES.HOME]: "cd card",
-  [ROUTES.CARD]: "cd ../projects",
-  [ROUTES.PROJECTS]: "cd ../card",
-});
-
-/** Resolve a POSIX-like cd path relative to currentRoute, or null if invalid. */
-export function resolveRoute(rawArg, currentRoute = ROUTES.HOME) {
-  const arg = (rawArg || "").trim().toLowerCase().replace(/\/+$/, "");
-
-  if (!arg || arg === "~" || arg === "home") return ROUTES.HOME;
-  if (arg === ".") return ROUTE_SET.has(currentRoute) ? currentRoute : ROUTES.HOME;
-  if (arg === "..") return ROUTES.HOME;
-
-  if (arg.startsWith("~/")) {
-    return ROUTE_ALIASES[arg.slice(2)] ?? null;
-  }
-
-  if (currentRoute !== ROUTES.HOME && arg.startsWith("../")) {
-    return ROUTE_ALIASES[arg.slice(3)] ?? null;
-  }
-
-  if (currentRoute === ROUTES.HOME) {
-    const sub = arg.startsWith("./") ? arg.slice(2) : arg;
-    return ROUTE_ALIASES[sub] ?? null;
-  }
-
-  return null;
-}
-
 function parseCd(parts, currentRoute) {
   const rawTarget = parts[1];
   const route = resolveRoute(rawTarget, currentRoute);
@@ -105,8 +53,7 @@ function parseCd(parts, currentRoute) {
     return { type: "cd", route, output: [`→ ${ROUTE_LABELS[route]}`] };
   }
 
-  const normalized = (rawTarget || "").trim().toLowerCase().replace(/\/+$/, "");
-  const siblingTarget = ROUTE_ALIASES[normalized];
+  const siblingTarget = resolveRouteAlias(rawTarget);
   if (siblingTarget && currentRoute !== ROUTES.HOME && siblingTarget !== currentRoute) {
     return {
       type: "error",
@@ -114,10 +61,9 @@ function parseCd(parts, currentRoute) {
     };
   }
 
-  const hint = CD_HINTS[currentRoute] || CD_HINTS[ROUTES.HOME];
   return {
     type: "error",
-    output: [`cd: ${rawTarget}: 不存在（${hint}）`],
+    output: [`cd: ${rawTarget}: 不存在（${getRouteMeta(currentRoute).cdHint}）`],
   };
 }
 
@@ -134,9 +80,7 @@ function parseLs(currentRoute, projects) {
 
 function parseNew(parts, currentRoute) {
   if (!parts[1]) {
-    if (currentRoute === ROUTES.CARD) return { type: "new", route: ROUTES.PROJECTS };
-    if (currentRoute === ROUTES.PROJECTS) return { type: "new", route: ROUTES.CARD };
-    return { type: "new", route: ROUTES.HOME };
+    return { type: "new", route: getRouteMeta(currentRoute).defaultNewRoute };
   }
   const route = resolveRoute(parts[1], ROUTES.HOME) || resolveRoute(parts[1], currentRoute);
   if (!route) {
@@ -229,7 +173,7 @@ export function parseCommand(rawInput, { currentRoute = ROUTES.HOME, projects = 
 function getArgCandidates(cmd, currentRoute, projects) {
   switch (cmd) {
     case "cd":
-      return CD_COMPLETIONS[currentRoute] || CD_COMPLETIONS[ROUTES.HOME];
+      return getRouteMeta(currentRoute).cdCompletions;
     case "new":
       return [ROUTES.CARD, ROUTES.PROJECTS, "~"];
     case "open":
@@ -243,56 +187,44 @@ function getArgCandidates(cmd, currentRoute, projects) {
   }
 }
 
-/** Tab-complete a partial command or its first argument. */
+/** Tab-complete a partial command or its first argument while preserving spacing. */
 export function completeCommand(rawInput, { currentRoute = ROUTES.HOME, projects = PROJECTS } = {}) {
   const input = rawInput || "";
-  const leadingSpaces = input.match(/^(\s*)/)[1];
-  const trimmedStart = input.slice(leadingSpaces.length);
-  if (!trimmedStart) return input;
+  if (!input.trim()) return input;
 
-  if (!/\s/.test(trimmedStart)) {
-    const lower = trimmedStart.toLowerCase();
+  const singleToken = input.match(/^(\s*)(\S+)$/);
+  if (singleToken) {
+    const [, leading, rawCmd] = singleToken;
+    const lower = rawCmd.toLowerCase();
     const match = COMMAND_NAMES.find((name) => name.startsWith(lower) && name !== lower);
     if (!match) return input;
     const suffix = COMMANDS_REQUIRING_ARG.has(match) ? " " : "";
-    return `${leadingSpaces}${match}${suffix}`;
+    return `${leading}${match}${suffix}`;
   }
 
-  const tokens = trimmedStart.split(/\s+/);
-  if (tokens.length > 2) return input;
+  const twoTokens = input.match(/^(\s*)(\S+)(\s+)(\S*)$/);
+  if (!twoTokens) return input;
 
-  const cmd = tokens[0].toLowerCase();
-  const partialArg = (tokens[1] || "").toLowerCase();
+  const [, leading, rawCmd, sep, rawArg] = twoTokens;
+  const cmd = rawCmd.toLowerCase();
+  const partialArg = rawArg.toLowerCase();
   const candidates = getArgCandidates(cmd, currentRoute, projects);
   if (candidates.length === 0) return input;
 
-  const match = candidates.find((item) => item.startsWith(partialArg));
+  const match = candidates.find((item) => item.toLowerCase().startsWith(partialArg));
   if (!match) return input;
-  return `${leadingSpaces}${cmd} ${match}`;
+  return `${leading}${cmd}${sep}${match}`;
 }
 
 /** Return the zsh/fish-style inline ghost suggestion suffix for the current input. */
 export function suggestCommand(rawInput, { currentRoute = ROUTES.HOME, projects = PROJECTS } = {}) {
   const input = rawInput || "";
   if (!input) {
-    return DEFAULT_SUGGESTIONS[currentRoute] || DEFAULT_SUGGESTIONS[ROUTES.HOME];
+    return getRouteMeta(currentRoute).defaultSuggestion;
   }
   const completed = completeCommand(input, { currentRoute, projects });
   if (completed.length > input.length && completed.toLowerCase().startsWith(input.toLowerCase())) {
     return completed.slice(input.length);
   }
   return "";
-}
-
-/** Subtle ~/.zshrc-style comment hint with terse Chinese labels above the active prompt. */
-export function getPromptHint({ currentRoute = ROUTES.HOME, windowCount = 1 } = {}) {
-  if (currentRoute === ROUTES.HOME) {
-    return "# cd card 名片  |  cd projects 项目  |  new 新窗口  |  quit 退出";
-  }
-  if (currentRoute === ROUTES.PROJECTS) {
-    return "# cd ../card 名片  |  cd .. 返回  |  open <项目> 打开  |  quit 退出";
-  }
-  return windowCount > 1
-    ? "# cd ../projects 项目  |  cd .. 返回  |  new 新窗口  |  quit / Ctrl+D 关闭"
-    : "# cd ../projects 项目  |  cd .. 返回  |  new 新窗口  |  quit 退出";
 }

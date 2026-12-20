@@ -13,25 +13,16 @@
     align-content: center;
     align-items: center;
     column-gap: clamp(1.75rem, 4.4vw, 4.25rem);
-    row-gap: clamp(2rem, 4.4vh, 3rem);
-    padding: clamp(1.85rem, 4.6vh, 3.4rem) clamp(1.85rem, 4.2vw, 3.6rem);
+    row-gap: clamp(1.25rem, 3vh, 2.1rem);
+    padding: clamp(0.6rem, 1.8vh, 1.25rem) clamp(0.4rem, 1.5vw, 1.2rem) clamp(1.25rem, 3vh, 2rem);
   }
   .intro-head { grid-area: head; align-self: end; min-width: 0; }
   .intro-body { grid-area: body; align-self: start; min-width: 0; }
 
-  .term__block--card .term__body {
-    padding: clamp(0.6rem, 1.8vh, 1.25rem) clamp(0.4rem, 1.5vw, 1.2rem) clamp(1.25rem, 3vh, 2rem);
-    row-gap: clamp(1.25rem, 3vh, 2.1rem);
-  }
-  .term__block--card .ascii {
-    margin-bottom: clamp(1.1rem, 2.5vh, 1.85rem);
-  }
-
   /* ---------- Wordmark ---------- */
   .ascii {
     container-type: inline-size;
-    margin: 0 0 clamp(1.9rem, 4.2vh, 2.85rem);
-    margin-left: -0.04em;
+    margin: 0 0 clamp(1.1rem, 2.5vh, 1.85rem) -0.04em;
   }
   .ascii pre {
     margin: 0;
@@ -138,6 +129,7 @@
     .ascii { width: 100%; margin: 0 auto clamp(0.85rem, 2vh, 1.25rem); }
     .portrait { width: clamp(9.5rem, 52vw, 14.2rem); }
     .actions { justify-content: center; gap: 0.55rem 0.95rem; }
+    .actions .btn { padding: 0.36rem 0.4rem; margin: -0.2rem; }
   }
 
   /* 2x2 action grid on small mobile screens */
@@ -149,6 +141,10 @@
       justify-items: center;
       gap: 0.55rem 1.15rem;
     }
+  }
+
+  @media (max-width: 480px) {
+    .tagline__line { white-space: normal; word-break: keep-all; }
   }
 
   @media (max-width: 430px) {

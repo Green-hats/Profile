@@ -1,6 +1,13 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { EVENTS, STORAGE_KEYS, THEME_COLORS } from "../assets/js/core/config.js";
+import {
+  EVENTS,
+  STORAGE_KEYS,
+  THEME_COLORS,
+  readStorage,
+  writeStorage,
+} from "../assets/js/core/config.js";
+import { createBracketLink, createEl, openExternalUrl } from "../assets/js/core/dom.js";
 import { createFxController, normalizeFxState } from "../assets/js/core/fx.js";
 import { initShortcuts, isEditableTarget } from "../assets/js/core/shortcuts.js";
 import {
@@ -10,55 +17,57 @@ import {
   resolveTheme,
 } from "../assets/js/core/theme.js";
 import { SITE_LINKS } from "../assets/js/data/links.js";
+import {
+  createMemoryStorage,
+  createMockDocument,
+  createMockElement,
+  createMockEmitter,
+  createMockWindow,
+} from "./helpers/dom-mock.mjs";
 
-function createMemoryStorage(initial = {}) {
-  const store = new Map(Object.entries(initial));
-  return {
-    getItem: (k) => (store.has(k) ? store.get(k) : null),
-    setItem: (k, v) => store.set(k, String(v)),
-    dump: () => Object.fromEntries(store),
-  };
-}
+describe("core config storage & DOM helpers", () => {
+  it("reads and writes storage safely even when unavailable or throwing", () => {
+    const store = createMemoryStorage();
+    writeStorage("k", "v", store);
+    assert.equal(readStorage("k", store), "v");
+    assert.equal(readStorage("missing", store), null);
+    assert.equal(readStorage("k", null), null);
 
-function createMockEmitter() {
-  const listeners = new Map();
-  return {
-    addEventListener(type, fn) {
-      if (!listeners.has(type)) listeners.set(type, new Set());
-      listeners.get(type).add(fn);
-    },
-    removeEventListener(type, fn) {
-      listeners.get(type)?.delete(fn);
-    },
-    emit(type, event = {}) {
-      for (const fn of [...(listeners.get(type) || [])]) fn(event);
-    },
-    dispatchEvent(event) {
-      this.emit(event.type, event);
-      return true;
-    },
-    listenerCount(type) {
-      return listeners.get(type)?.size || 0;
-    },
-  };
-}
+    const brokenStorage = {
+      getItem: () => {
+        throw new Error("blocked");
+      },
+      setItem: () => {
+        throw new Error("quota");
+      },
+    };
+    assert.equal(readStorage("k", brokenStorage), null);
+    assert.doesNotThrow(() => writeStorage("k", "v", brokenStorage));
+  });
 
-function createMockButton(dataset = {}) {
-  const emitter = createMockEmitter();
-  const attrs = new Map();
-  const classes = new Set();
-  return {
-    ...emitter,
-    dataset,
-    setAttribute: (k, v) => attrs.set(k, v),
-    getAttribute: (k) => attrs.get(k) ?? null,
-    classList: {
-      add: (c) => classes.add(c),
-      remove: (c) => classes.delete(c),
-      has: (c) => classes.has(c),
-    },
-  };
-}
+  it("builds accessible bracket links and validates external URLs", () => {
+    const doc = createMockDocument();
+    const el = createEl("span", "demo", "hello", doc);
+    assert.equal(el.tagName, "SPAN");
+    assert.equal(el.className, "demo");
+    assert.equal(el.textContent, "hello");
+
+    const link = createBracketLink("GitHub ↗", "https://github.com/Green-hats", doc);
+    assert.equal(link.tagName, "A");
+    assert.equal(link.target, "_blank");
+    assert.equal(link.rel, "noopener noreferrer");
+    assert.equal(link.querySelector(".btn__brk").getAttribute("aria-hidden"), "true");
+    assert.equal(link.querySelector(".btn__prompt").getAttribute("aria-hidden"), "true");
+    assert.equal(link.querySelector(".sr-only").textContent, "（在新窗口打开）");
+
+    const win = createMockWindow();
+    assert.equal(openExternalUrl("", win), false);
+    assert.equal(openExternalUrl("   ", win), false);
+    assert.equal(openExternalUrl("https://ghats.foo", win), true);
+    assert.equal(win.openedUrls.length, 1);
+    assert.equal(win.openedUrls[0].features, "noopener,noreferrer");
+  });
+});
 
 describe("theme & control state helpers", () => {
   it("validates allowed theme choices", () => {
@@ -90,8 +99,9 @@ describe("theme & control state helpers", () => {
     assert.equal(normalizeFxState("unexpected"), "on");
   });
 
-  it("identifies editable keyboard event targets", () => {
+  it("identifies editable keyboard event targets case-insensitively", () => {
     assert.equal(isEditableTarget({ tagName: "INPUT" }), true);
+    assert.equal(isEditableTarget({ tagName: "input" }), true);
     assert.equal(isEditableTarget({ tagName: "TEXTAREA" }), true);
     assert.equal(isEditableTarget({ tagName: "SELECT" }), true);
     assert.equal(isEditableTarget({ tagName: "DIV", isContentEditable: true }), true);
@@ -101,13 +111,17 @@ describe("theme & control state helpers", () => {
 });
 
 describe("theme, FX & shortcut controllers", () => {
-  it("applies, cycles, syncs, and cleans up theme controller state", () => {
+  it("applies, cycles, syncs (including storage clear), and cleans up theme controller", () => {
     const root = { dataset: {} };
     const meta = { content: "" };
     const media = { ...createMockEmitter(), matches: true };
     const win = createMockEmitter();
     const storage = createMemoryStorage();
-    const buttons = ["auto", "day", "night"].map((c) => createMockButton({ themeChoice: c }));
+    const buttons = ["auto", "day", "night"].map((c) => {
+      const btn = createMockElement("button");
+      btn.dataset.themeChoice = c;
+      return btn;
+    });
 
     const ctrl = createThemeController({ root, buttons, meta, media, win, storage });
     assert.equal(ctrl.getChoice(), "night");
@@ -131,14 +145,19 @@ describe("theme, FX & shortcut controllers", () => {
     win.emit("storage", { key: STORAGE_KEYS.THEME, newValue: "day" });
     assert.equal(ctrl.getChoice(), "day");
 
+    // Cross-tab localStorage.clear() emits key === null
+    storage.clear();
+    win.emit("storage", { key: null, newValue: null });
+    assert.equal(ctrl.getChoice(), "night");
+
     ctrl.destroy();
     assert.equal(win.listenerCount("storage"), 0);
     assert.equal(media.listenerCount("change"), 0);
   });
 
-  it("toggles FX state, dispatches events, syncs cross-tab, and cleans up", () => {
+  it("toggles FX state, avoids redundant FX_CHANGE notifications, syncs cross-tab, and cleans up", () => {
     const root = { dataset: {} };
-    const button = createMockButton();
+    const button = createMockElement("button");
     const win = createMockEmitter();
     const storage = createMemoryStorage();
     const received = [];
@@ -148,6 +167,10 @@ describe("theme, FX & shortcut controllers", () => {
     assert.equal(ctrl.getState(), "on");
     assert.equal(root.dataset.fx, "on");
     assert.equal(button.getAttribute("aria-pressed"), "true");
+
+    // Setting same state must not emit redundant FX_CHANGE (which would wipe roof snow)
+    ctrl.setState("on");
+    assert.deepEqual(received, []);
 
     ctrl.toggle();
     assert.equal(ctrl.getState(), "off");
@@ -159,30 +182,30 @@ describe("theme, FX & shortcut controllers", () => {
     assert.equal(ctrl.getState(), "on");
     assert.deepEqual(received, ["off", "on"]);
 
+    ctrl.toggle(); // back to off
+    storage.clear();
+    win.emit("storage", { key: null, newValue: null });
+    assert.equal(ctrl.getState(), "on");
+
     ctrl.destroy();
     assert.equal(win.listenerCount("storage"), 0);
   });
 
-  it("handles 1-4 hotkeys, T, F, /, Enter respawn, and ignores IME/editable targets", () => {
-    const doc = createMockEmitter();
-    const opened = [];
-    const btn1 = createMockButton();
-    doc.querySelector = (sel) => (sel.includes('data-hotkey="1"') ? btn1 : null);
+  it("handles 1-4 hotkeys, T, F, /, Enter respawn, and guards synthetic/IME/link targets", () => {
+    const doc = createMockDocument();
+    const win = createMockWindow();
+    const btn1 = createMockElement("a");
+    btn1.setAttribute("data-hotkey", "1");
+    doc.body.append(btn1);
+
+    const footerLink = createMockElement("a");
+    doc.body.append(footerLink);
 
     let themeCycles = 0;
     let fxToggles = 0;
     let focused = 0;
     let respawns = 0;
     let exited = false;
-
-    const win = {
-      open: (url, target, features) => opened.push({ url, target, features }),
-      setTimeout: (fn) => {
-        fn();
-        return 1;
-      },
-      clearTimeout: () => {},
-    };
 
     const shortcuts = initShortcuts({
       onCycleTheme: () => { themeCycles += 1; },
@@ -204,7 +227,7 @@ describe("theme, FX & shortcut controllers", () => {
         metaKey: false,
         ctrlKey: false,
         altKey: false,
-        target: { tagName: "BODY", isContentEditable: false },
+        target: doc.body,
         preventDefault: () => { prevented = true; },
         ...overrides,
       });
@@ -212,8 +235,11 @@ describe("theme, FX & shortcut controllers", () => {
     };
 
     assert.equal(fire({ key: "1" }), true);
-    assert.equal(opened.length, 1);
-    assert.equal(opened[0].url, SITE_LINKS[0].url);
+    assert.equal(win.openedUrls.length, 1);
+    assert.equal(win.openedUrls[0].url, SITE_LINKS[0].url);
+    assert.equal(btn1.classList.contains("is-active"), true);
+    win.advanceTime(200);
+    assert.equal(btn1.classList.contains("is-active"), false);
 
     assert.equal(fire({ key: "t" }), true);
     assert.equal(themeCycles, 1);
@@ -224,16 +250,18 @@ describe("theme, FX & shortcut controllers", () => {
     assert.equal(fire({ key: "/" }), true);
     assert.equal(focused, 1);
 
-    // Ignored when composing or inside INPUT
+    // Ignored when key is undefined (browser autofill), composing, or inside INPUT
+    assert.equal(fire({ key: undefined }), false);
     assert.equal(fire({ key: "t", isComposing: true }), false);
     assert.equal(fire({ key: "f", target: { tagName: "INPUT" } }), false);
     assert.equal(themeCycles, 1);
     assert.equal(fxToggles, 1);
 
-    // Enter only respawns when exited
+    // Enter only respawns when exited and not activating another link
     assert.equal(fire({ key: "Enter" }), false);
-    assert.equal(respawns, 0);
     exited = true;
+    assert.equal(fire({ key: "Enter", target: footerLink }), false);
+    assert.equal(respawns, 0);
     assert.equal(fire({ key: "Enter" }), true);
     assert.equal(respawns, 1);
 

@@ -4,7 +4,8 @@
 import { FX_STATES } from "../core/config.js";
 import { LINKS_BY_ID } from "../data/links.js";
 import { PROJECTS } from "../data/projects.js";
-import { ROUTE_LABELS, ROUTES, parseCommand } from "./shell.js";
+import { ROUTE_LABELS, ROUTES } from "./routes.js";
+import { parseCommand } from "./shell.js";
 
 export function dispatchCommand(
   rawCommand,

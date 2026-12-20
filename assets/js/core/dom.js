@@ -12,17 +12,26 @@ export function createBracketLink(label, href, doc = document) {
   a.href = href;
   a.target = "_blank";
   a.rel = "noopener noreferrer";
+
+  const openBracket = createEl("span", "btn__brk", "[ ", doc);
+  const prompt = createEl("span", "btn__prompt", ">", doc);
+  const closeBracket = createEl("span", "btn__brk", " ]", doc);
+  openBracket.setAttribute("aria-hidden", "true");
+  prompt.setAttribute("aria-hidden", "true");
+  closeBracket.setAttribute("aria-hidden", "true");
+
   a.append(
-    createEl("span", "btn__brk", "[ ", doc),
-    createEl("span", "btn__prompt", ">", doc),
+    openBracket,
+    prompt,
     createEl("span", "btn__label", ` ${label}`, doc),
-    createEl("span", "btn__brk", " ]", doc),
+    closeBracket,
+    createEl("span", "sr-only", "（在新窗口打开）", doc),
   );
   return a;
 }
 
 export function openExternalUrl(url, win = window) {
-  if (!url) return false;
+  if (typeof url !== "string" || !url.trim()) return false;
   win.open(url, "_blank", "noopener,noreferrer");
   return true;
 }

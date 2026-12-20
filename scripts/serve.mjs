@@ -229,6 +229,7 @@ if (isEntryPoint) {
 
   const shutdown = () => {
     server.close(() => process.exit(0));
+    server.closeIdleConnections?.();
   };
   process.on("SIGINT", shutdown);
   process.on("SIGTERM", shutdown);

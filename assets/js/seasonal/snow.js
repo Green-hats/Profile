@@ -6,6 +6,7 @@ import { SNOW_CONFIG, createSnowdrift } from "./snow-engine.js";
 
 export { SNOW_CONFIG, buildCapacityCurve, createSnowdrift, smoothstep } from "./snow-engine.js";
 
+const SNOW_PRE_SELECTOR = ".term__snow pre";
 const REGROW_DELAY_MS = 900;
 const MIN_SHED_PARTICLES = 8;
 const MAX_SHED_PARTICLES = 40;
@@ -19,7 +20,7 @@ function pickShedGlyph(amount, rng) {
 
 /** Mounts the snowdrift simulation onto a <pre> element using rAF pacing. */
 export function mountSnowdrift(
-  pre = document.querySelector(".term__snow pre"),
+  pre = document.querySelector(SNOW_PRE_SELECTOR),
   {
     root = document.documentElement,
     win = window,
@@ -30,7 +31,7 @@ export function mountSnowdrift(
 ) {
   if (!pre) return null;
 
-  const reducedMotion = win.matchMedia(MEDIA.REDUCED_MOTION);
+  const reducedMotion = win.matchMedia?.(MEDIA.REDUCED_MOTION) ?? { matches: false };
   const sim = createSnowdrift(SNOW_CONFIG, rng);
   const shedTimers = new Set();
   let shedLayer = null;
@@ -75,7 +76,12 @@ export function mountSnowdrift(
 
   const resume = () => {
     stop();
-    if (root.dataset.fx === FX_STATES.OFF || reducedMotion.matches || sim.isSettled()) return;
+    if (root.dataset.fx === FX_STATES.OFF || sim.isSettled()) return;
+    if (reducedMotion.matches) {
+      sim.fill();
+      paint();
+      return;
+    }
     lastTick = win.performance.now();
     rafId = win.requestAnimationFrame(frame);
   };
@@ -162,13 +168,11 @@ export function mountSnowdrift(
 
     if (totalDropped > 0) {
       spawnShedParticles(columns, direction);
-      if (!reducedMotion.matches) {
-        regrowTimer = win.setTimeout(() => {
-          regrowTimer = 0;
-          resume();
-        }, REGROW_DELAY_MS);
-      }
-    } else if (!reducedMotion.matches && !sim.isSettled()) {
+      regrowTimer = win.setTimeout(() => {
+        regrowTimer = 0;
+        resume();
+      }, REGROW_DELAY_MS);
+    } else if (!sim.isSettled()) {
       resume();
     }
 
@@ -221,23 +225,21 @@ export function initSeasonalSnow({ doc = document, win = window } = {}) {
     instances.delete(pre);
   };
 
-  for (const pre of doc.querySelectorAll(".term__snow pre")) {
+  for (const pre of doc.querySelectorAll(SNOW_PRE_SELECTOR)) {
     attach(pre);
   }
 
   const handleOpen = (event) => {
-    const term = event.detail?.element;
-    attach(term?.querySelector?.(".term__snow pre"));
+    attach(event.detail?.element?.querySelector?.(SNOW_PRE_SELECTOR));
   };
 
   const handleClose = (event) => {
-    const term = event.detail?.element;
-    detach(term?.querySelector?.(".term__snow pre"));
+    detach(event.detail?.element?.querySelector?.(SNOW_PRE_SELECTOR));
   };
 
   const handleShake = (event) => {
     const detail = event.detail;
-    const pre = detail?.element?.querySelector?.(".term__snow pre");
+    const pre = detail?.element?.querySelector?.(SNOW_PRE_SELECTOR);
     const ctrl = pre && instances.get(pre);
     if (!ctrl) return;
 

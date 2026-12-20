@@ -136,5 +136,7 @@
     .term__block--projects { padding-bottom: 1.35rem; }
     .proj-entries { gap: 0.7rem; }
     .proj-entry__body { padding-left: 0.85rem; }
+    .proj-entry__summary { font-size: 0.78rem; line-height: 1.56; }
+    .proj-entry__links .btn { padding: 0.34rem 0.36rem; margin: -0.2rem; }
   }
 }
