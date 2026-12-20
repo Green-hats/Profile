@@ -48,22 +48,20 @@
 
 <table>
   <tr>
-    <td width="50%" align="center">
+    <td width="39%" align="center" valign="bottom">
       <img src="docs/preview-projects.png" alt="桌面端 — ~/projects 开源项目树">
       <br>
-      <sub><b>开源项目树（<code>~/projects</code>）</b> · ANSI 树形结构与 Nerd Font 技术栈芯片</sub>
+      <sub><b>开源项目树（<code>~/projects</code>）</b></sub>
     </td>
-    <td width="50%" align="center">
+    <td width="39%" align="center" valign="bottom">
       <img src="docs/preview-day.png" alt="桌面端 — 白天模式 ~/card">
       <br>
-      <sub><b>白天模式（<code>~/card</code>）</b> · 浅纸灰日间配色与柔和多窗口阴影</sub>
+      <sub><b>白天模式（<code>~/card</code>）</b></sub>
     </td>
-  </tr>
-  <tr>
-    <td colspan="2" align="center">
-      <img src="docs/preview-mobile.png" width="180" alt="移动端 — 黑夜模式与底部快捷命令栏">
+    <td width="22%" align="center" valign="bottom">
+      <img src="docs/preview-mobile.png" width="125" alt="移动端 — 黑夜模式与底部快捷命令栏">
       <br>
-      <sub><b>移动端适配（390×844）</b> · 安全区适配、容器查询三档字符画与动态底部快捷命令栏</sub>
+      <sub><b>移动端（390×844）</b></sub>
     </td>
   </tr>
 </table>
