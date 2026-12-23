@@ -102,6 +102,15 @@
   .portrait__art--wide { display: block; width: calc(76 * 1ch); font-size: calc(100cqw / 46.5); }
   .portrait__art--compact { width: calc(56 * 1ch); font-size: calc(100cqw / 34.3); }
   .portrait__art--mini { width: calc(40 * 1ch); font-size: calc(100cqw / 24.5); }
+  .portrait__art--live {
+    width: calc(72 * 1ch);
+    font-size: calc(100cqw / 44);
+    cursor: grab;
+    touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+  .portrait__art--live:active { cursor: grabbing; }
 }
 
 @keyframes title-glow {
@@ -226,6 +235,10 @@
 
 @layer overrides {
   :root[data-fx="off"] .ascii pre { animation: none; }
+  .portrait.is-live .portrait__art--wide,
+  .portrait.is-live .portrait__art--compact,
+  .portrait.is-live .portrait__art--mini { display: none; }
+  .portrait.is-live .portrait__art--live { display: block; }
 }
 
 @layer a11y {

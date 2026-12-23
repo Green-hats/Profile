@@ -5,6 +5,7 @@ import { EVENTS } from "../core/config.js";
 import { openExternalUrl } from "../core/dom.js";
 import { PROJECTS } from "../data/projects.js";
 import { dispatchCommand } from "./commands.js";
+import { mountDollAscii } from "./doll-ascii.js";
 import { mountDollViewer } from "./doll-viewer.js";
 import { attachWindowDrag, clampWindowPosition } from "./drag.js";
 import { createHistory } from "./history.js";
@@ -135,7 +136,9 @@ export function createTerminalWindow({
 
   const renderRouteOutput = (nextRoute) => {
     if (nextRoute === ROUTES.CARD) {
-      appendEntry(buildCardBlock(cardTemplate, doc));
+      const cardBlock = buildCardBlock(cardTemplate, doc);
+      appendEntry(cardBlock);
+      activeCleanup = mountDollAscii(cardBlock, { fx, win, doc });
       appendLines(
         [getPromptHint({ currentRoute: ROUTES.CARD, windowCount: getWindowCount() })],
         { isHint: true },
@@ -267,7 +270,7 @@ export function createTerminalWindow({
   el.addEventListener(
     "click",
     (event) => {
-      if (event.target?.closest?.("a, button, canvas")) return;
+      if (event.target?.closest?.("a, button, canvas, .portrait.is-live")) return;
       if (win.getSelection?.()?.toString()) return;
       onFocus({ focusInput: true });
     },
