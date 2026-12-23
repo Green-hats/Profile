@@ -85,7 +85,9 @@
     flex-direction: column;
     justify-content: flex-start;
     gap: 0.45rem;
-    height: clamp(26rem, 68vh, 39rem);
+    height: auto;
+    min-height: clamp(26rem, 68vh, 39rem);
+    max-height: calc(100dvh - 13rem);
     padding: clamp(1.1rem, 2.3vh, 1.6rem) clamp(1.35rem, 2.8vw, 2.1rem);
     overflow-y: auto;
     overscroll-behavior: contain;
@@ -333,7 +335,9 @@
     .term {
       display: flex;
       flex-direction: column;
-      height: min(100%, 37rem);
+      height: auto;
+      min-height: min(100%, 37rem);
+      max-height: 100%;
       transform: none;
     }
     .term__bar {
@@ -349,6 +353,7 @@
       flex: 1;
       min-height: 0;
       height: auto;
+      max-height: none;
       padding: 0.85rem 0.9rem;
       -webkit-overflow-scrolling: touch;
     }
