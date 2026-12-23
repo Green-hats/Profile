@@ -13,6 +13,7 @@ import { PROJECTS, TECH_ICONS } from "../assets/js/data/projects.js";
 const ROOT = resolve(fileURLToPath(new URL("..", import.meta.url)));
 const IMPORT_FROM_RE = /\b(?:import|export)\s+[^'"]*?\bfrom\s+["'](\.[^"']+)["']/g;
 const SIDE_EFFECT_IMPORT_RE = /\bimport\s+["'](\.[^"']+)["']/g;
+const DYNAMIC_IMPORT_RE = /\bimport\s*\(\s*["'](\.[^"']+)["']\s*\)/g;
 
 const REQUIRED_HTML_HOOKS = [
   "data-fx-toggle",
@@ -80,6 +81,7 @@ function extractRelativeImports(source) {
   const specifiers = [];
   for (const [, spec] of source.matchAll(IMPORT_FROM_RE)) specifiers.push(spec);
   for (const [, spec] of source.matchAll(SIDE_EFFECT_IMPORT_RE)) specifiers.push(spec);
+  for (const [, spec] of source.matchAll(DYNAMIC_IMPORT_RE)) specifiers.push(spec);
   return specifiers;
 }
 

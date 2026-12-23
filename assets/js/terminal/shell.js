@@ -75,7 +75,10 @@ function parseLs(currentRoute, projects) {
   if (currentRoute === ROUTES.CARD) {
     return { type: "ls", output: ["bio.txt   links/   portrait.ansi"] };
   }
-  return { type: "ls", output: ["card/   projects/"] };
+  if (currentRoute === ROUTES.DOLL) {
+    return { type: "ls", output: ["xmas_highpoly.obj   xmas_highpoly.mtl"] };
+  }
+  return { type: "ls", output: ["card/   projects/   doll/"] };
 }
 
 function parseNew(parts, currentRoute) {
@@ -86,7 +89,7 @@ function parseNew(parts, currentRoute) {
   if (!route) {
     return {
       type: "error",
-      output: [`new: ${parts[1]}: 无效目标（card | projects | ~）`],
+      output: [`new: ${parts[1]}: 无效目标（card | projects | doll | ~）`],
     };
   }
   return { type: "new", route };
@@ -175,7 +178,7 @@ function getArgCandidates(cmd, currentRoute, projects) {
     case "cd":
       return getRouteMeta(currentRoute).cdCompletions;
     case "new":
-      return [ROUTES.CARD, ROUTES.PROJECTS, "~"];
+      return [ROUTES.CARD, ROUTES.PROJECTS, ROUTES.DOLL, "~"];
     case "open":
       return [...OPEN_TARGETS, ...projects.map((p) => p.id)];
     case "theme":

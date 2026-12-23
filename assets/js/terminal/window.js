@@ -5,6 +5,7 @@ import { EVENTS } from "../core/config.js";
 import { openExternalUrl } from "../core/dom.js";
 import { PROJECTS } from "../data/projects.js";
 import { dispatchCommand } from "./commands.js";
+import { mountDollViewer } from "./doll-viewer.js";
 import { attachWindowDrag, clampWindowPosition } from "./drag.js";
 import { createHistory } from "./history.js";
 import { attachPromptController } from "./prompt.js";
@@ -12,6 +13,7 @@ import { ROUTE_LABELS, ROUTES, getPromptHint, getQuickCommands } from "./routes.
 import {
   buildCardBlock,
   buildCommandEcho,
+  buildDollBlock,
   buildHomeComment,
   buildOutputBlock,
   buildProjectsBlock,
@@ -72,6 +74,14 @@ export function createTerminalWindow({
   let z = initialZ;
   let shakeTimer = 0;
   let prompt = null;
+  let activeCleanup = null;
+
+  const teardownActiveView = () => {
+    if (!activeCleanup) return;
+    const cleanup = activeCleanup;
+    activeCleanup = null;
+    cleanup();
+  };
 
   const setPosition = (nextX, nextY) => {
     x = nextX;
@@ -142,12 +152,24 @@ export function createTerminalWindow({
       return;
     }
 
+    if (nextRoute === ROUTES.DOLL) {
+      const block = buildDollBlock(doc);
+      appendEntry(block);
+      activeCleanup = mountDollViewer(block, { win });
+      appendLines(
+        [getPromptHint({ currentRoute: ROUTES.DOLL, windowCount: getWindowCount() })],
+        { isHint: true },
+      );
+      return;
+    }
+
     if (nextRoute === ROUTES.HOME) {
       appendEntry(buildHomeComment(doc));
     }
   };
 
   const clear = () => {
+    teardownActiveView();
     historyEl.replaceChildren();
     scrollToPrompt();
   };
@@ -245,7 +267,7 @@ export function createTerminalWindow({
   el.addEventListener(
     "click",
     (event) => {
-      if (event.target?.closest?.("a, button")) return;
+      if (event.target?.closest?.("a, button, canvas")) return;
       if (win.getSelection?.()?.toString()) return;
       onFocus({ focusInput: true });
     },
@@ -319,6 +341,7 @@ export function createTerminalWindow({
     execute,
     shake,
     destroy() {
+      teardownActiveView();
       if (shakeTimer) {
         win.clearTimeout(shakeTimer);
         shakeTimer = 0;

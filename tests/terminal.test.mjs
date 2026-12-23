@@ -24,6 +24,7 @@ import {
 import {
   buildCardBlock,
   buildCommandEcho,
+  buildDollBlock,
   buildHomeComment,
   buildOutputBlock,
   buildProjectsBlock,
@@ -41,9 +42,12 @@ describe("terminal shell parser & routes", () => {
     assert.equal(resolveRoute("./projects/", ROUTES.HOME), ROUTES.PROJECTS);
     assert.equal(resolveRoute("card", ROUTES.HOME), ROUTES.CARD);
     assert.equal(resolveRoute("now", ROUTES.HOME), ROUTES.CARD);
+    assert.equal(resolveRoute("doll", ROUTES.HOME), ROUTES.DOLL);
+    assert.equal(resolveRoute("3d", ROUTES.HOME), ROUTES.DOLL);
 
     assert.equal(resolveRoute("../card", ROUTES.PROJECTS), ROUTES.CARD);
     assert.equal(resolveRoute("~/card", ROUTES.PROJECTS), ROUTES.CARD);
+    assert.equal(resolveRoute("../doll", ROUTES.PROJECTS), ROUTES.DOLL);
     assert.equal(resolveRoute("card", ROUTES.PROJECTS), null);
     assert.equal(resolveRoute("..", ROUTES.PROJECTS), ROUTES.HOME);
     assert.equal(resolveRoute("~", ROUTES.PROJECTS), ROUTES.HOME);
@@ -51,7 +55,12 @@ describe("terminal shell parser & routes", () => {
 
     assert.equal(resolveRoute("../projects", ROUTES.CARD), ROUTES.PROJECTS);
     assert.equal(resolveRoute("~/projects", ROUTES.CARD), ROUTES.PROJECTS);
+    assert.equal(resolveRoute("../doll", ROUTES.CARD), ROUTES.DOLL);
     assert.equal(resolveRoute("projects", ROUTES.CARD), null);
+
+    assert.equal(resolveRoute("../card", ROUTES.DOLL), ROUTES.CARD);
+    assert.equal(resolveRoute("..", ROUTES.DOLL), ROUTES.HOME);
+    assert.equal(resolveRoute("doll", ROUTES.DOLL), null);
 
     assert.equal(resolveRoute("unknown-dir", ROUTES.HOME), null);
   });
@@ -66,6 +75,11 @@ describe("terminal shell parser & routes", () => {
     assert.equal(lsHome.type, "ls");
     assert.match(lsHome.output[0], /card\//);
     assert.match(lsHome.output[0], /projects\//);
+    assert.match(lsHome.output[0], /doll\//);
+
+    const lsDoll = parseCommand("ls", { currentRoute: ROUTES.DOLL });
+    assert.equal(lsDoll.type, "ls");
+    assert.match(lsDoll.output[0], /xmas_highpoly\.obj/);
 
     const lsProjects = parseCommand("ls", { currentRoute: ROUTES.PROJECTS });
     assert.equal(lsProjects.type, "ls");
@@ -83,9 +97,17 @@ describe("terminal shell parser & routes", () => {
       type: "new",
       route: ROUTES.CARD,
     });
+    assert.deepEqual(parseCommand("new", { currentRoute: ROUTES.DOLL }), {
+      type: "new",
+      route: ROUTES.CARD,
+    });
     assert.deepEqual(parseCommand("new projects"), {
       type: "new",
       route: ROUTES.PROJECTS,
+    });
+    assert.deepEqual(parseCommand("new doll"), {
+      type: "new",
+      route: ROUTES.DOLL,
     });
 
     assert.equal(parseCommand("quit").type, "quit");
@@ -110,11 +132,14 @@ describe("terminal shell parser & routes", () => {
     assert.equal(completeCommand("c"), "cd ");
     assert.equal(completeCommand("sh"), "shake");
     assert.equal(completeCommand("cd p", { currentRoute: ROUTES.HOME }), "cd projects");
+    assert.equal(completeCommand("cd d", { currentRoute: ROUTES.HOME }), "cd doll");
     assert.equal(completeCommand("  cd p", { currentRoute: ROUTES.HOME }), "  cd projects");
     assert.equal(completeCommand("cd  p", { currentRoute: ROUTES.HOME }), "cd  projects");
     assert.equal(completeCommand("cd ..", { currentRoute: ROUTES.CARD }), "cd ../projects");
+    assert.equal(completeCommand("cd ../d", { currentRoute: ROUTES.CARD }), "cd ../doll");
     assert.equal(completeCommand("cd ../c", { currentRoute: ROUTES.PROJECTS }), "cd ../card");
     assert.equal(completeCommand("new c"), "new card");
+    assert.equal(completeCommand("new d"), "new doll");
     assert.equal(completeCommand("theme d"), "theme day");
     assert.equal(completeCommand("fx o"), "fx on");
     assert.equal(completeCommand("open g"), "open github");
@@ -136,9 +161,10 @@ describe("terminal shell parser & routes", () => {
     assert.match(getPromptHint({ currentRoute: ROUTES.CARD, windowCount: 2 }), /Ctrl\+D/);
     assert.match(getPromptHint({ currentRoute: ROUTES.PROJECTS }), /cd \.\.\/card/);
 
-    assert.deepEqual(getQuickCommands(ROUTES.HOME), ["cd card", "cd projects", "shake", "help"]);
-    assert.deepEqual(getQuickCommands(ROUTES.CARD), ["cd ../projects", "cd ..", "shake", "clear"]);
-    assert.deepEqual(getQuickCommands(ROUTES.PROJECTS), ["cd ../card", "cd ..", "shake", "clear"]);
+    assert.deepEqual(getQuickCommands(ROUTES.HOME), ["cd card", "cd projects", "cd doll", "shake", "help"]);
+    assert.deepEqual(getQuickCommands(ROUTES.CARD), ["cd ../projects", "cd ../doll", "cd ..", "shake", "clear"]);
+    assert.deepEqual(getQuickCommands(ROUTES.PROJECTS), ["cd ../card", "cd ../doll", "cd ..", "shake", "clear"]);
+    assert.deepEqual(getQuickCommands(ROUTES.DOLL), ["cd ../card", "cd ../projects", "cd ..", "clear"]);
   });
 
   it("matches projects by exact id/name before prefix fallback", () => {
@@ -245,8 +271,12 @@ describe("terminal command dispatcher, views & prompt controller", () => {
   it("renders TTY views and mobile quick-command dock cleanly", () => {
     const doc = createMockDocument();
     const comment = buildHomeComment(doc);
-    assert.equal(comment.querySelectorAll(".term__comment-line").length, 4);
+    assert.equal(comment.querySelectorAll(".term__comment-line").length, 5);
     assert.equal(comment.querySelector(".term__hash").getAttribute("aria-hidden"), "true");
+
+    const dollBlock = buildDollBlock(doc);
+    assert.ok(dollBlock.querySelector("[data-doll-canvas]"));
+    assert.equal(dollBlock.querySelectorAll("button").length, 0);
 
     const projBlock = buildProjectsBlock(PROJECTS, doc);
     assert.equal(projBlock.querySelectorAll(".proj-entry").length, PROJECTS.length);
@@ -421,7 +451,16 @@ describe("window geometry, drag & multi-window manager", () => {
     const wm = createWindowManager({ stage: fixture.stage, win, doc });
     assert.equal(wm.isExited(), false);
     assert.equal(wm.getWindowCount(), 1);
-    assert.equal(fixture.dock.querySelectorAll("button").length, 4);
+    assert.equal(fixture.dock.querySelectorAll("button").length, 5);
+
+    // Navigate to ~/doll and back cleanly
+    fixture.input.value = "cd doll";
+    fixture.form.emit("submit", { preventDefault: () => {} });
+    assert.equal(fixture.term.dataset.route, ROUTES.DOLL);
+    assert.ok(fixture.term.querySelector("[data-doll-canvas]"));
+    fixture.input.value = "cd ..";
+    fixture.form.emit("submit", { preventDefault: () => {} });
+    assert.equal(fixture.term.dataset.route, ROUTES.HOME);
 
     // Click mobile quick dock button `cd card`
     const cardBtn = fixture.dock.querySelector("button");

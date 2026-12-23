@@ -4,6 +4,7 @@ export const ROUTES = Object.freeze({
   HOME: "home",
   CARD: "card",
   PROJECTS: "projects",
+  DOLL: "doll",
 });
 
 const ROUTE_SET = new Set(Object.values(ROUTES));
@@ -13,38 +14,50 @@ const ROUTE_ALIASES = Object.freeze({
   now: ROUTES.CARD,
   projects: ROUTES.PROJECTS,
   project: ROUTES.PROJECTS,
+  doll: ROUTES.DOLL,
+  "3d": ROUTES.DOLL,
+  model: ROUTES.DOLL,
 });
 
 export const ROUTE_META = Object.freeze({
   [ROUTES.HOME]: Object.freeze({
     label: "~",
-    cdHint: "card | projects",
-    cdCompletions: Object.freeze(["card", "projects", "~"]),
+    cdHint: "card | projects | doll",
+    cdCompletions: Object.freeze(["card", "projects", "doll", "~"]),
     defaultSuggestion: "cd card",
     defaultNewRoute: ROUTES.HOME,
-    quickCommands: Object.freeze(["cd card", "cd projects", "shake", "help"]),
-    promptHint: () => "# cd card 名片  |  cd projects 项目  |  new 新窗口  |  quit 退出",
+    quickCommands: Object.freeze(["cd card", "cd projects", "cd doll", "shake", "help"]),
+    promptHint: () => "# cd card 名片  |  cd projects 项目  |  cd doll 3D 玩偶  |  new 新窗口",
   }),
   [ROUTES.CARD]: Object.freeze({
     label: "~/card",
-    cdHint: "../projects | .. | ~",
-    cdCompletions: Object.freeze(["../projects", "..", "~/projects", "~"]),
+    cdHint: "../projects | ../doll | .. | ~",
+    cdCompletions: Object.freeze(["../projects", "../doll", "..", "~/projects", "~/doll", "~"]),
     defaultSuggestion: "cd ../projects",
     defaultNewRoute: ROUTES.PROJECTS,
-    quickCommands: Object.freeze(["cd ../projects", "cd ..", "shake", "clear"]),
+    quickCommands: Object.freeze(["cd ../projects", "cd ../doll", "cd ..", "shake", "clear"]),
     promptHint: ({ windowCount = 1 } = {}) =>
       windowCount > 1
-        ? "# cd ../projects 项目  |  cd .. 返回  |  new 新窗口  |  quit / Ctrl+D 关闭"
-        : "# cd ../projects 项目  |  cd .. 返回  |  new 新窗口  |  quit 退出",
+        ? "# cd ../projects 项目  |  cd ../doll 3D  |  cd .. 返回  |  quit / Ctrl+D 关闭"
+        : "# cd ../projects 项目  |  cd ../doll 3D  |  cd .. 返回  |  quit 退出",
   }),
   [ROUTES.PROJECTS]: Object.freeze({
     label: "~/projects",
-    cdHint: "../card | .. | ~",
-    cdCompletions: Object.freeze(["../card", "..", "~/card", "~"]),
+    cdHint: "../card | ../doll | .. | ~",
+    cdCompletions: Object.freeze(["../card", "../doll", "..", "~/card", "~/doll", "~"]),
     defaultSuggestion: "cd ../card",
     defaultNewRoute: ROUTES.CARD,
-    quickCommands: Object.freeze(["cd ../card", "cd ..", "shake", "clear"]),
-    promptHint: () => "# cd ../card 名片  |  cd .. 返回  |  open <项目> 打开  |  quit 退出",
+    quickCommands: Object.freeze(["cd ../card", "cd ../doll", "cd ..", "shake", "clear"]),
+    promptHint: () => "# cd ../card 名片  |  cd ../doll 3D  |  open <项目> 打开  |  quit 退出",
+  }),
+  [ROUTES.DOLL]: Object.freeze({
+    label: "~/doll",
+    cdHint: "../card | ../projects | .. | ~",
+    cdCompletions: Object.freeze(["../card", "../projects", "..", "~/card", "~/projects", "~"]),
+    defaultSuggestion: "cd ../card",
+    defaultNewRoute: ROUTES.CARD,
+    quickCommands: Object.freeze(["cd ../card", "cd ../projects", "cd ..", "clear"]),
+    promptHint: () => "# 拖拽旋转 · 滚轮缩放 · 双击重置  |  cd .. 返回  |  quit 退出",
   }),
 });
 

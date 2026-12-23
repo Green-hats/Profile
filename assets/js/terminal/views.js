@@ -7,6 +7,7 @@ const HOME_COMMENT_ROWS = Object.freeze([
   Object.freeze([{ text: "~/.zshrc — ghats.foo" }]),
   Object.freeze([{ kw: "cd card" }, { text: "     个人名片" }]),
   Object.freeze([{ kw: "cd projects" }, { text: " 项目列表" }]),
+  Object.freeze([{ kw: "cd doll" }, { text: "     3D 玩偶" }]),
   Object.freeze([
     { kw: "new" },
     { text: " 新开窗口 · " },
@@ -106,6 +107,32 @@ export function buildProjectsBlock(projects = PROJECTS, doc = document) {
   });
 
   wrap.append(header, list);
+  return wrap;
+}
+
+/** Build a pure WebGL 3D doll preview block for ~/doll (no buttons or controls). */
+export function buildDollBlock(doc = document) {
+  const wrap = createEl("div", "term__block term__block--doll", undefined, doc);
+
+  const header = createEl("div", "doll-header", undefined, doc);
+  header.append(
+    createEl("span", "doll-header__root", "~/doll/", doc),
+    createEl("span", "doll-header__meta", "xmas · high-poly · 54K tris", doc),
+  );
+
+  const stage = createEl("div", "doll-stage", undefined, doc);
+  stage.dataset.dollStage = "";
+
+  const canvas = createEl("canvas", "doll-stage__canvas", undefined, doc);
+  canvas.dataset.dollCanvas = "";
+  canvas.setAttribute("role", "img");
+  canvas.setAttribute("aria-label", "绿色圣诞帽 Greenhats 玩偶 3D 预览，可拖拽旋转与滚轮缩放");
+
+  const status = createEl("div", "doll-stage__status", "# loading 3d model...", doc);
+  status.dataset.dollStatus = "";
+
+  stage.append(canvas, status);
+  wrap.append(header, stage);
   return wrap;
 }
 
