@@ -1,5 +1,5 @@
 /* Curated open-source projects catalog for ~/projects.
-   Data sourced from github.com/Green-hats and github.com/Greendot-galgame. */
+   Data sourced from github.com/Green-hats, github.com/Greendot-galgame, and github.com/loopx-project. */
 
 /** Subsetted Symbols Nerd Font Mono glyphs (see assets/fonts/nerd-icons.woff2). */
 export const TECH_ICONS = Object.freeze({
@@ -49,6 +49,28 @@ export const PROJECTS = Object.freeze([
     summary: "番剧 RSS 订阅与 AI 智能解析工具，自动离线下载至 115 网盘并推送更新通知。",
     repo: "https://github.com/Green-hats/AniGo",
     repoLabel: "Green-hats/AniGo",
+    demo: "",
+  }),
+  Object.freeze({
+    id: "nutrigo",
+    name: "NutriGo",
+    owner: "Green-hats",
+    stars: 0,
+    stack: Object.freeze(["Go", "Python", "React", "AI"]),
+    summary: "AI 智能营养师，支持拍照识别食物、AI 营养分析与个性化膳食建议。",
+    repo: "https://github.com/Green-hats/NutriGo",
+    repoLabel: "Green-hats/NutriGo",
+    demo: "",
+  }),
+  Object.freeze({
+    id: "loopx",
+    name: "LoopX",
+    owner: "loopx-project",
+    stars: 0,
+    stack: Object.freeze(["Python", "TypeScript", "AI"]),
+    summary: "参与开源 — 面向 24/7 常驻 Agent 的控制平面，将长周期目标转化为跨 Codex、Claude Code 与自定义运行时的可验证结果。",
+    repo: "https://github.com/loopx-project/loopx",
+    repoLabel: "loopx-project/loopx",
     demo: "",
   }),
 ]);
