@@ -1,7 +1,7 @@
 /* Pure terminal shell parser, Tab autocomplete, and inline ghost suggestions.
    DOM-free so it can be unit tested directly under Node. */
 
-import { FX_STATES, THEME_ORDER } from "../core/config.js";
+import { FX_STATES, MUSIC_STATES, THEME_ORDER } from "../core/config.js";
 import { LINK_IDS } from "../data/links.js";
 import { PROJECTS, findProject } from "../data/projects.js";
 import {
@@ -26,24 +26,27 @@ export const COMMAND_NAMES = Object.freeze([
   "open",
   "theme",
   "fx",
+  "music",
   "shake",
   "help",
   "clear",
 ]);
 
-const COMMANDS_REQUIRING_ARG = new Set(["cd", "open", "theme", "fx"]);
+const COMMANDS_REQUIRING_ARG = new Set(["cd", "open", "theme", "fx", "music"]);
 
 export const OPEN_TARGETS = LINK_IDS;
 export const THEME_CHOICES = THEME_ORDER;
 export const FX_CHOICES = Object.freeze([FX_STATES.ON, FX_STATES.OFF]);
+export const MUSIC_CHOICES = Object.freeze([MUSIC_STATES.ON, MUSIC_STATES.OFF]);
 
 export const HELP_LINES = Object.freeze([
   "# cd <目录>      切换目录  |  cd .. / ~ 返回主目录",
   "# ls             列出内容  |  open <目标> 打开链接",
   "# new [目录]     新开窗口  |  quit / exit 关闭窗口",
   "# theme <模式>   切换主题  |  fx <on|off> 开关雪景",
-  "# shake          抖落积雪  |  clear / Ctrl+L 清屏",
-  "# Tab / →        幽灵补全  |  ↑↓ 浏览命令历史",
+  "# music <on|off> 开关音乐  |  shake 抖落积雪",
+  "# clear / Ctrl+L 清屏      |  Tab / → 幽灵补全",
+  "# ↑↓             浏览命令历史",
 ]);
 
 function parseCd(parts, currentRoute) {
@@ -131,6 +134,14 @@ function parseFx(arg) {
   return { type: "error", output: ["fx: 参数无效（on | off）"] };
 }
 
+function parseMusic(arg) {
+  if (!arg) return { type: "music", state: "toggle" };
+  if (MUSIC_CHOICES.includes(arg)) {
+    return { type: "music", state: arg, output: [`# music → ${arg}`] };
+  }
+  return { type: "error", output: ["music: 参数无效（on | off）"] };
+}
+
 /** Parse a single terminal command line into a structured action. */
 export function parseCommand(rawInput, { currentRoute = ROUTES.HOME, projects = PROJECTS } = {}) {
   const trimmed = (rawInput || "").trim();
@@ -157,6 +168,8 @@ export function parseCommand(rawInput, { currentRoute = ROUTES.HOME, projects = 
       return parseTheme(arg);
     case "fx":
       return parseFx(arg);
+    case "music":
+      return parseMusic(arg);
     case "shake":
       return { type: "shake" };
     case "help":
@@ -185,6 +198,8 @@ function getArgCandidates(cmd, currentRoute, projects) {
       return THEME_CHOICES;
     case "fx":
       return FX_CHOICES;
+    case "music":
+      return MUSIC_CHOICES;
     default:
       return [];
   }

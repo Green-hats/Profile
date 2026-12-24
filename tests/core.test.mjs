@@ -9,6 +9,7 @@ import {
 } from "../assets/js/core/config.js";
 import { createBracketLink, createEl, openExternalUrl } from "../assets/js/core/dom.js";
 import { createFxController, normalizeFxState } from "../assets/js/core/fx.js";
+import { createMusicController, normalizeMusicState } from "../assets/js/core/music.js";
 import { initShortcuts, isEditableTarget } from "../assets/js/core/shortcuts.js";
 import {
   createThemeController,
@@ -99,6 +100,13 @@ describe("theme & control state helpers", () => {
     assert.equal(normalizeFxState("unexpected"), "on");
   });
 
+  it("normalizes music state with off as default", () => {
+    assert.equal(normalizeMusicState("on"), "on");
+    assert.equal(normalizeMusicState("off"), "off");
+    assert.equal(normalizeMusicState(null), "off");
+    assert.equal(normalizeMusicState("unexpected"), "off");
+  });
+
   it("identifies editable keyboard event targets case-insensitively", () => {
     assert.equal(isEditableTarget({ tagName: "INPUT" }), true);
     assert.equal(isEditableTarget({ tagName: "input" }), true);
@@ -186,6 +194,63 @@ describe("theme, FX & shortcut controllers", () => {
     storage.clear();
     win.emit("storage", { key: null, newValue: null });
     assert.equal(ctrl.getState(), "on");
+
+    ctrl.destroy();
+    assert.equal(win.listenerCount("storage"), 0);
+  });
+
+  it("defaults off, toggles playback, persists preference, resumes on gesture, and cleans up", async () => {
+    const doc = createMockDocument();
+    const win = createMockEmitter();
+    const storage = createMemoryStorage();
+    let playCalls = 0;
+    let pauseCalls = 0;
+    let rejectPlay = false;
+
+    const audio = {
+      ...createMockEmitter(),
+      volume: 1,
+      loop: false,
+      play: () => {
+        playCalls += 1;
+        if (rejectPlay) return Promise.reject(new Error("autoplay blocked"));
+        return Promise.resolve();
+      },
+      pause: () => {
+        pauseCalls += 1;
+      },
+    };
+
+    const ctrl = createMusicController({ doc, win, audio, storage, volume: 0.4 });
+    assert.equal(ctrl.getState(), "off");
+    assert.equal(ctrl.isPlaying(), false);
+    assert.equal(audio.volume, 0.4);
+    assert.equal(audio.loop, true);
+
+    ctrl.toggle();
+    await Promise.resolve();
+    assert.equal(playCalls, 1);
+    assert.equal(ctrl.getState(), "on");
+    assert.equal(ctrl.isPlaying(), true);
+    assert.equal(storage.getItem(STORAGE_KEYS.MUSIC), "on");
+
+    ctrl.toggle();
+    assert.equal(pauseCalls, 1);
+    assert.equal(ctrl.getState(), "off");
+    assert.equal(ctrl.isPlaying(), false);
+    assert.equal(storage.getItem(STORAGE_KEYS.MUSIC), "off");
+
+    // Autoplay blocked: retries on first gesture
+    rejectPlay = true;
+    ctrl.setState("on");
+    await Promise.resolve();
+    await Promise.resolve();
+    assert.equal(ctrl.isPlaying(), false);
+
+    rejectPlay = false;
+    doc.emit("pointerdown", { target: doc.body });
+    await Promise.resolve();
+    assert.equal(ctrl.isPlaying(), true);
 
     ctrl.destroy();
     assert.equal(win.listenerCount("storage"), 0);

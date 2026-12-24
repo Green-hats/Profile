@@ -32,6 +32,7 @@ export function createWindowManager({
   stage = document.querySelector(".stage"),
   theme,
   fx,
+  music,
   win = window,
   doc = document,
 } = {}) {
@@ -121,6 +122,7 @@ export function createWindowManager({
       getWindowCount: () => (windows.has(id) ? windows.size : windows.size + 1),
       theme,
       fx,
+      music,
       onFocus: ({ focusInput }) => focusWindow(termWin, { focusInput }),
       onRequestSpawn: (targetRoute) => {
         if (windows.size >= MAX_WINDOWS) return false;

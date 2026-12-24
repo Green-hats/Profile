@@ -120,6 +120,11 @@ describe("terminal shell parser & routes", () => {
     assert.equal(parseCommand("fx off").state, "off");
     assert.equal(parseCommand("fx maybe").type, "error");
 
+    assert.equal(parseCommand("music").state, "toggle");
+    assert.equal(parseCommand("music on").state, "on");
+    assert.equal(parseCommand("music off").state, "off");
+    assert.equal(parseCommand("music loud").type, "error");
+
     assert.equal(parseCommand("open github").target, "github");
     assert.equal(parseCommand(`open ${PROJECTS[0].id}`).type, "open-project");
     assert.equal(parseCommand("shake").type, "shake");
@@ -142,6 +147,8 @@ describe("terminal shell parser & routes", () => {
     assert.equal(completeCommand("new d"), "new doll");
     assert.equal(completeCommand("theme d"), "theme day");
     assert.equal(completeCommand("fx o"), "fx on");
+    assert.equal(completeCommand("mu"), "music ");
+    assert.equal(completeCommand("music o"), "music on");
     assert.equal(completeCommand("open g"), "open github");
     assert.equal(completeCommand("cd card extra"), "cd card extra");
   });
@@ -204,6 +211,7 @@ describe("terminal command dispatcher, views & prompt controller", () => {
     const log = [];
     let currentTheme = "night";
     let currentFx = "on";
+    let currentMusic = "off";
 
     const theme = {
       getChoice: () => currentTheme,
@@ -227,11 +235,23 @@ describe("terminal command dispatcher, views & prompt controller", () => {
         log.push(["fx.toggle"]);
       },
     };
+    const music = {
+      getState: () => currentMusic,
+      setState: (s) => {
+        currentMusic = s;
+        log.push(["music.setState", s]);
+      },
+      toggle: () => {
+        currentMusic = currentMusic === "on" ? "off" : "on";
+        log.push(["music.toggle"]);
+      },
+    };
 
     const run = (cmd, overrides = {}) =>
       dispatchCommand(cmd, {
         theme,
         fx,
+        music,
         onNavigate: (route) => log.push(["navigate", route]),
         onSpawn: (route) => {
           log.push(["spawn", route]);
@@ -252,6 +272,14 @@ describe("terminal command dispatcher, views & prompt controller", () => {
     run("fx off");
     assert.equal(currentFx, "off");
     assert.ok(log.some(([op, val]) => op === "fx.setState" && val === "off"));
+
+    run("music on");
+    assert.equal(currentMusic, "on");
+    assert.ok(log.some(([op, val]) => op === "music.setState" && val === "on"));
+
+    run("music");
+    assert.equal(currentMusic, "off");
+    assert.ok(log.some(([op]) => op === "music.toggle"));
 
     run("open github");
     assert.ok(log.some(([op, val]) => op === "openUrl" && val === LINKS_BY_ID.github.url));
