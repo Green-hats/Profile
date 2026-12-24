@@ -3,6 +3,7 @@
 export const STORAGE_KEYS = Object.freeze({
   THEME: "ghats-theme",
   FX: "ghats-fx",
+  MUSIC: "ghats-music",
 });
 
 export const THEME_ORDER = Object.freeze(["night", "day", "auto"]);
@@ -18,8 +19,14 @@ export const FX_STATES = Object.freeze({
   OFF: "off",
 });
 
+export const MUSIC_STATES = Object.freeze({
+  ON: "on",
+  OFF: "off",
+});
+
 export const EVENTS = Object.freeze({
   FX_CHANGE: "ghats:fx",
+  MUSIC_CHANGE: "ghats:music",
   TERM_OPEN: "ghats:term-open",
   TERM_CLOSE: "ghats:term-close",
   TERM_SHAKE: "ghats:term-shake",

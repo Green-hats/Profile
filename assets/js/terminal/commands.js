@@ -1,7 +1,7 @@
 /* Pure terminal command execution dispatcher.
    Maps parsed shell actions to window and application controller operations. */
 
-import { FX_STATES } from "../core/config.js";
+import { FX_STATES, MUSIC_STATES } from "../core/config.js";
 import { LINKS_BY_ID } from "../data/links.js";
 import { PROJECTS } from "../data/projects.js";
 import { ROUTE_LABELS, ROUTES } from "./routes.js";
@@ -17,6 +17,7 @@ export function dispatchCommand(
     isMobile = false,
     theme = null,
     fx = null,
+    music = null,
     onRecordHistory = () => {},
     onEcho = () => {},
     onClear = () => {},
@@ -115,6 +116,16 @@ export function dispatchCommand(
         onPrint([`# fx → ${fx?.getState?.() || "toggle"}`], { isHint: true });
       } else {
         fx?.setState?.(parsed.state === "off" ? FX_STATES.OFF : FX_STATES.ON);
+        onPrint(parsed.output, { isHint: true });
+      }
+      break;
+
+    case "music":
+      if (parsed.state === "toggle") {
+        music?.toggle?.();
+        onPrint([`# music → ${music?.getState?.() || "toggle"}`], { isHint: true });
+      } else {
+        music?.setState?.(parsed.state === "off" ? MUSIC_STATES.OFF : MUSIC_STATES.ON);
         onPrint(parsed.output, { isHint: true });
       }
       break;

@@ -16,6 +16,7 @@ const SIDE_EFFECT_IMPORT_RE = /\bimport\s+["'](\.[^"']+)["']/g;
 const DYNAMIC_IMPORT_RE = /\bimport\s*\(\s*["'](\.[^"']+)["']\s*\)/g;
 
 const REQUIRED_HTML_HOOKS = [
+  "data-bgm",
   "data-fx-toggle",
   "data-theme-choice",
   "data-term-window",
